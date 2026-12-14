@@ -1,0 +1,59 @@
+---
+import '../estilos/global.css';
+import Seo from '../componentes/seo/Seo.astro';
+import DatosEstructurados from '../componentes/seo/DatosEstructurados.astro';
+import Carga from '../componentes/layout/Carga.astro';
+import Cabecera from '../componentes/layout/Cabecera.astro';
+import fuenteTitulos from '@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wdth-normal.woff2?url';
+
+interface Props { titulo: string; descripcion: string; conCarga?: boolean }
+const { titulo, descripcion, conCarga = true } = Astro.props;
+---
+<!doctype html>
+<html lang="es-MX" data-con-carga={conCarga ? "si" : "no"}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link rel="preload" href={fuenteTitulos} as="font" type="font/woff2" crossorigin />
+    <Seo titulo={titulo} descripcion={descripcion} />
+    <DatosEstructurados />
+    <!-- Marca que hay JavaScript y si se muestra la pantalla de carga. Sin JS, la página se ve completa. -->
+    <script is:inline>
+      (function () {
+        var d = document.documentElement;
+        d.classList.add('js');
+        var quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (quieto) d.classList.add('quieto');
+        else if (d.dataset.conCarga !== 'no') d.classList.add('cargando');
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="saltar" href="#contenido">Saltar al contenido</a>
+    {conCarga && <Carga />}
+    <Cabecera />
+    <main id="contenido">
+      <slot />
+    </main>
+    <slot name="pie" />
+    <script>
+      import '../animaciones/iniciar';
+    </script>
+  </body>
+</html>
+
+<style>
+  .saltar {
+    position: fixed;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 100000;
+    padding: 0.75rem 1rem;
+    border-radius: 999px;
+    background: var(--color-tinta);
+    color: var(--color-crema);
+    font-weight: 600;
+    transform: translateY(-200%);
+  }
+  .saltar:focus-visible { transform: none; }
+</style>

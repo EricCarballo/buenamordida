@@ -1,0 +1,28 @@
+---
+// Banda amarilla en curva con los tipos de evento corriendo sobre ella (animaciones/cinta-curva.ts).
+import { nombresEventos } from '../../datos/eventos';
+const texto = [...nombresEventos, ...nombresEventos].map((n) => n.toUpperCase()).join(' • ') + ' •';
+---
+<div class="cinta" data-cinta>
+  <p class="sr-only">Eventos: {nombresEventos.join(', ')}.</p>
+  <svg class="cinta__svg cinta__svg--ancha" viewBox="0 0 1440 230" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <path id="curva-cinta-ancha" d="M -80 205 Q 720 -15 1520 205" fill="none" stroke="#FFC23D" stroke-width="78" />
+    <text class="cinta__texto" dominant-baseline="middle"><textPath href="#curva-cinta-ancha" startOffset="0" data-cinta-texto>{texto} {texto}</textPath></text>
+  </svg>
+  <svg class="cinta__svg cinta__svg--angosta" viewBox="0 0 390 130" aria-hidden="true">
+    <path id="curva-cinta-angosta" d="M -40 118 Q 195 -6 430 118" fill="none" stroke="#FFC23D" stroke-width="46" />
+    <text class="cinta__texto cinta__texto--chica" dominant-baseline="middle"><textPath href="#curva-cinta-angosta" startOffset="0" data-cinta-texto>{texto} {texto}</textPath></text>
+  </svg>
+</div>
+
+<style>
+  .cinta { position: relative; z-index: 5; margin-top: clamp(-5.6rem, -6vw, -3rem); pointer-events: none; }
+  .cinta__svg { width: 100%; height: auto; overflow: visible; }
+  .cinta__svg--ancha { display: none; }
+  .cinta__texto { font-family: var(--font-display); font-stretch: 75%; font-weight: 800; font-size: 36px; letter-spacing: 0.01em; fill: var(--color-sobre-amarillo); }
+  .cinta__texto--chica { font-size: 21px; }
+  @media (min-width: 48rem) {
+    .cinta__svg--ancha { display: block; }
+    .cinta__svg--angosta { display: none; }
+  }
+</style>

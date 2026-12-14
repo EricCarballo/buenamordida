@@ -1,0 +1,51 @@
+---
+// La frase fija que se llena de color palabra por palabra con el scroll (animaciones/frase-color.ts).
+// Al terminar, rebotan las píldoras amarillas encima. El texto completo está en el HTML desde el inicio.
+---
+<section class="porque" aria-labelledby="titulo-porque" data-porque>
+  <div class="porque__fijo" data-porque-fijo>
+    <h2 id="titulo-porque" class="etiqueta">Por qué agendar con nosotros</h2>
+    <p class="frase porque__frase" data-porque-frase>
+      Llevamos la barra a tu evento y preparamos cada vasito con producto de calidad y buena actitud. Tú nada más disfruta tu fiesta.
+    </p>
+    <span class="porque__pildora porque__pildora--1" data-porque-pildora>Buena actitud</span>
+    <span class="porque__pildora porque__pildora--2" data-porque-pildora>Vasitos de calidad</span>
+  </div>
+</section>
+
+<style>
+  .porque { position: relative; }
+  .porque__fijo {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(1.75rem, 3vw, 2.75rem);
+    min-height: 100svh;
+    padding: 6rem clamp(1rem, 4vw, 3rem);
+    text-align: center;
+  }
+  .porque__frase {
+    max-width: 18ch;
+    margin: 0;
+    font-size: clamp(2.4rem, 5.6vw, 5rem);
+    text-wrap: balance;
+  }
+  @media (min-width: 48rem) { .porque__frase { max-width: 24ch; } }
+  .porque__pildora {
+    position: absolute;
+    padding: 0.7rem 1.1rem;
+    border-radius: 999px;
+    background: var(--color-amarillo);
+    color: var(--color-sobre-amarillo);
+    font: 500 clamp(0.9375rem, 1.3vw, 1.125rem)/1 var(--font-texto);
+    white-space: nowrap;
+  }
+  .porque__pildora--1 { top: 34%; right: 6%; rotate: 6deg; }
+  .porque__pildora--2 { bottom: 24%; left: 6%; rotate: -5deg; }
+  @media (min-width: 64rem) {
+    .porque__pildora--1 { top: 38%; right: 14%; }
+    .porque__pildora--2 { bottom: 28%; left: 14%; }
+  }
+</style>

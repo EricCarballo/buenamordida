@@ -1,0 +1,70 @@
+---
+// Footer amarillo de color pleno: la acción final (WhatsApp), datos de contacto y el nombre gigante.
+import Boton from '../ui/Boton.astro';
+import { negocio, enlaceWhatsApp } from '../../datos/negocio';
+const anio = new Date().getFullYear();
+---
+<footer class="cierre" data-cierre>
+  <svg class="cierre__textura" viewBox="0 0 1440 900" preserveAspectRatio="none" fill="none" aria-hidden="true">
+    <path d="M-40 120 C 200 40, 300 300, 160 330 C 40 360, 80 160, 260 200 C 520 260, 420 560, 700 520 C 900 490, 820 300, 980 320 C 1180 350, 1060 620, 1260 600 C 1400 590, 1380 420, 1500 380" stroke="#FFD36B" stroke-width="40" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+  </svg>
+  <div class="contenedor cierre__rejilla" data-cierre-contenido>
+    <div class="cierre__accion">
+      <h2 class="titulo cierre__titulo">¿Ya sabes dónde va la barra?</h2>
+      <p class="cierre__texto">Escríbenos por WhatsApp con la fecha y el tipo de evento.</p>
+      <Boton href={enlaceWhatsApp()} externo class="cierre__boton">Agendar por WhatsApp</Boton>
+    </div>
+    <div class="cierre__datos">
+      <div>
+        <p class="cierre__rotulo">WhatsApp</p>
+        <a href={enlaceWhatsApp()} target="_blank" rel="noopener">{negocio.telefono}</a>
+      </div>
+      <div>
+        <p class="cierre__rotulo">Instagram</p>
+        <a href={negocio.instagram} target="_blank" rel="noopener">{negocio.instagramUsuario}</a>
+      </div>
+      <div>
+        <p class="cierre__rotulo">Dónde</p>
+        <p>{negocio.ciudad}, {negocio.estado}</p>
+      </div>
+      <nav aria-label="Secciones (pie de página)">
+        <p class="cierre__rotulo">Menú</p>
+        <a href="#eventos">Eventos</a><br /><a href="#menu">Menú</a><br /><a href="#precios">Precios</a>
+      </nav>
+    </div>
+  </div>
+  <div class="contenedor">
+    <p class="cierre__derechos">© {anio} {negocio.nombre}. Hecho con antojo en {negocio.ciudad}.</p>
+    <p class="titulo cierre__nombre" aria-hidden="true">Buena Mordida</p>
+  </div>
+</footer>
+
+<style>
+  .cierre { position: relative; overflow: clip; padding-top: clamp(3.5rem, 7vw, 6rem); background: var(--color-amarillo); color: var(--color-sobre-amarillo); }
+  .cierre__textura { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .cierre__rejilla { position: relative; display: grid; gap: 2.75rem; }
+  .cierre__titulo { margin: 0; font-size: clamp(3.25rem, 6.4vw, 5.5rem); line-height: 0.9; max-width: 12ch; }
+  .cierre__texto { margin: 1.25rem 0 1.5rem; font-size: 1.125rem; line-height: 1.45; max-width: 36ch; }
+  .cierre__accion :global(.cierre__boton) { width: 100%; min-height: 3.5rem; font-size: 1rem; }
+  @media (min-width: 40rem) { .cierre__accion :global(.cierre__boton) { width: auto; } }
+  .cierre__datos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; align-content: start; font: 500 1.0625rem/1.5 var(--font-texto); }
+  .cierre__datos p { margin: 0; }
+  .cierre__datos a { color: inherit; text-underline-offset: 0.2em; display: inline-block; min-height: 1.6em; }
+  .cierre__rotulo { margin-bottom: 0.35rem !important; font-weight: 700; }
+  @media (min-width: 64rem) {
+    .cierre__rejilla { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 1.25rem; }
+    .cierre__accion { grid-column: 1 / span 6; }
+    .cierre__datos { grid-column: 8 / span 5; }
+  }
+  .cierre__derechos { position: relative; margin: clamp(3.5rem, 7vw, 5.5rem) 0 0.5rem; font: 600 0.8125rem/1.4 var(--font-texto); }
+  .cierre__nombre {
+    position: relative;
+    margin: 0 0 -0.11em;
+    font-size: clamp(5.25rem, 15.2vw, 14.5rem);
+    line-height: 0.82;
+    color: var(--color-crema);
+    text-align: center;
+    white-space: nowrap;
+  }
+  @media (max-width: 47.99rem) { .cierre__nombre { white-space: normal; text-align: left; } }
+</style>

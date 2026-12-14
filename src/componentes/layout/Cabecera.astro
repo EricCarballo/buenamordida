@@ -1,0 +1,61 @@
+---
+import { Image } from 'astro:assets';
+import insignia from '../../assets/logo/insignia.png';
+import Boton from '../ui/Boton.astro';
+import { enlaceWhatsApp } from '../../datos/negocio';
+---
+<header class="cabecera" data-cabecera>
+  <nav class="cabecera__nav" aria-label="Secciones">
+    <a href="#eventos" class="cabecera__pildora">Eventos</a>
+    <a href="#menu" class="cabecera__pildora">Menú</a>
+    <a href="#precios" class="cabecera__pildora cabecera__pildora--ancha">Precios</a>
+  </nav>
+  <a href="#contenido" class="cabecera__logo" aria-label="Buena Mordida, ir al inicio">
+    <Image src={insignia} alt="" width={64} height={64} loading="eager" />
+  </a>
+  <div class="cabecera__derecha">
+    <p class="cabecera__lugar">Navojoa, Sonora<br />Todo tipo de eventos</p>
+    <Boton href={enlaceWhatsApp()} externo>Agendar</Boton>
+  </div>
+</header>
+
+<style>
+  .cabecera {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 50;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    padding: 0.75rem clamp(0.75rem, 1.6vw, 1.25rem);
+    transition: transform 0.45s var(--ease-suave), background-color 0.3s ease;
+  }
+  .cabecera.con-fondo { background-color: color-mix(in oklab, var(--color-crema) 96%, transparent); }
+  .cabecera.oculta { transform: translateY(-110%); }
+  .cabecera__nav { display: flex; gap: 0.5rem; }
+  .cabecera__pildora {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0 1.125rem;
+    border-radius: 999px;
+    background: #fff;
+    font: 500 0.9375rem/1 var(--font-texto);
+    text-decoration: none;
+    transition: transform 0.25s var(--ease-suave);
+  }
+  .cabecera__pildora:nth-child(2), .cabecera__pildora--ancha { display: none; }
+  .cabecera__logo { justify-self: center; display: block; width: 3.25rem; transition: transform 0.35s var(--ease-rebote); }
+  .cabecera__logo img { width: 100%; height: auto; }
+  .cabecera__derecha { justify-self: end; display: flex; align-items: center; gap: 1.75rem; }
+  .cabecera__lugar { display: none; margin: 0; font: 600 0.875rem/1.25 var(--font-texto); }
+  @media (min-width: 48rem) {
+    .cabecera__pildora:nth-child(2), .cabecera__pildora--ancha { display: inline-flex; }
+    .cabecera__logo { width: 3.75rem; }
+  }
+  @media (min-width: 64rem) { .cabecera__lugar { display: block; } }
+  @media (hover: hover) {
+    .cabecera__pildora:hover { transform: translateY(-2px); }
+    .cabecera__logo:hover { transform: rotate(-8deg) scale(1.05); }
+  }
+</style>

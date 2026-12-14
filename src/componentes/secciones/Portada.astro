@@ -1,0 +1,107 @@
+---
+// Portada por capas (de atrás hacia adelante):
+// 1) trazos amarillos en las orillas, 2) título, 3) píldoras encima del título,
+// 4) mascota caminando, 5) vasitos en primer plano. Cada capa se mueve a distinta velocidad.
+import { Image } from 'astro:assets';
+import insignia from '../../assets/logo/insignia.png';
+import Foto from '../ui/Foto.astro';
+---
+<section class="portada" aria-labelledby="titulo-portada" data-portada>
+  <div class="portada__capa portada__trazos" data-capa="0.35" aria-hidden="true">
+    <svg class="trazo trazo--izq" viewBox="0 0 260 700" fill="none"><path data-dibujar d="M-20 40 C 150 60, 230 260, 120 330 C 30 390, -10 250, 90 260 C 210 275, 200 520, 10 660" stroke="#FFC23D" stroke-width="34" stroke-linecap="round" /></svg>
+    <svg class="trazo trazo--der" viewBox="0 0 260 620" fill="none"><path data-dibujar d="M280 30 C 120 40, 40 200, 140 280 C 230 350, 260 200, 160 190 C 40 180, 20 420, 270 560" stroke="#FFC23D" stroke-width="34" stroke-linecap="round" /></svg>
+  </div>
+
+  <div class="portada__texto">
+    <h1 id="titulo-portada" class="titulo portada__titulo" data-entrada-titulo>
+      <span class="portada__linea"><span>Ponle sabor</span></span>
+      <span class="portada__linea"><span>a tu fiesta</span></span>
+      <span class="sr-only">: barra de snacks para eventos en Navojoa, Sonora</span>
+    </h1>
+    <ul class="portada__pildoras" aria-label="Lo que hacemos">
+      <li class="pildora pildora--1" data-entrada-pildora>Barra de snacks</li>
+      <li class="pildora pildora--2" data-entrada-pildora>Navojoa, Sonora</li>
+      <li class="pildora pildora--3" data-entrada-pildora>Todo tipo de eventos</li>
+    </ul>
+  </div>
+
+  <div class="portada__capa portada__mascota" data-capa="0.12" data-entrada-mascota>
+    <Image src={insignia} alt="Mascota de Buena Mordida caminando con un vasito preparado" widths={[330, 480, 660, 900]} quality={70} sizes="(min-width: 64rem) 600px, 82vw" loading="eager" fetchpriority="high" />
+  </div>
+
+  <div class="portada__capa portada__vasito portada__vasito--izq" data-capa="-0.25" data-entrada-vasito>
+    <Foto archivo="vasitos/vasito-portada-1" alt="Vasito preparado de Buena Mordida" sizes="(min-width: 64rem) 240px, 32vw" ajuste="contain" />
+  </div>
+  <div class="portada__capa portada__vasito portada__vasito--der" data-capa="-0.4" data-entrada-vasito>
+    <Foto archivo="vasitos/vasito-portada-2" alt="Otro vasito preparado de Buena Mordida" sizes="(min-width: 64rem) 240px, 32vw" ajuste="contain" />
+  </div>
+</section>
+
+<style>
+  .portada {
+    position: relative;
+    height: max(100svh, 46rem);
+    padding-top: 5.25rem;
+    overflow: clip;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+  }
+  .portada__capa { position: absolute; will-change: transform; }
+  .portada__trazos { inset: 0; z-index: 0; pointer-events: none; }
+  .trazo { position: absolute; width: clamp(7rem, 18vw, 16rem); height: auto; }
+  .trazo--izq { left: clamp(-3.5rem, -3vw, -1.5rem); top: 34%; }
+  .trazo--der { right: clamp(-3.5rem, -3vw, -1.5rem); top: 24%; }
+
+  .portada__texto { position: relative; z-index: 2; }
+  .portada__titulo {
+    margin: 0;
+    padding-top: clamp(1rem, 3vh, 2rem);
+    text-align: center;
+    font-size: clamp(4.4rem, 11.6vw, 10.5rem);
+    line-height: 0.8;
+  }
+  .portada__linea { display: block; overflow: clip; padding-bottom: 0.04em; }
+  .portada__linea > span { display: inline-block; }
+
+  .portada__pildoras { list-style: none; margin: 0; padding: 0; }
+  .pildora {
+    position: absolute;
+    padding: 0.625rem 0.95rem;
+    border-radius: 999px;
+    background: var(--color-tinta);
+    color: var(--color-crema);
+    font: 500 clamp(0.875rem, 1.3vw, 1.1875rem)/1 var(--font-texto);
+    white-space: nowrap;
+  }
+  .pildora--1 { top: -0.4rem; left: 7%; rotate: -6deg; }
+  .pildora--2 { top: 3.9rem; right: 4%; rotate: 5deg; }
+  .pildora--3 { top: 9.4rem; left: 14%; rotate: -3deg; }
+  @media (min-width: 64rem) {
+    .pildora { padding: 0.8rem 1.4rem; }
+    .pildora--1 { top: 9.2rem; left: 26%; }
+    .pildora--2 { top: 2.4rem; left: 50%; right: auto; rotate: 3deg; }
+    .pildora--3 { top: 16.2rem; left: auto; right: 22%; rotate: -4deg; }
+  }
+
+  /* La mascota va debajo del título (como en el diseño): ocupa lo que queda de alto. */
+  .portada__mascota {
+    position: relative;
+    z-index: 3;
+    flex: 1 1 0;
+    min-height: 0;
+    margin: clamp(-1.5rem, -2vw, -0.5rem) auto clamp(4.5rem, 10vh, 7rem);
+    width: min(88vw, 37.5rem);
+    display: flex;
+    justify-content: center;
+  }
+  @media (max-width: 47.99rem) {
+    /* En celular la píldora de abajo vive en el hueco entre título y mascota (como en el diseño). */
+    .portada__mascota { margin-top: 2.6rem; flex: 0 1 auto; max-height: 26rem; }
+  }
+  .portada__mascota img { width: auto; height: 100%; max-width: 100%; object-fit: contain; object-position: top center; }
+
+  .portada__vasito { z-index: 4; width: clamp(7.5rem, 17vw, 15rem); aspect-ratio: 6 / 7; border-radius: 1.5rem; overflow: hidden; }
+  .portada__vasito--izq { left: 4%; bottom: 2.5rem; rotate: -6deg; }
+  .portada__vasito--der { right: 4%; bottom: 4.5rem; rotate: 6deg; }
+</style>

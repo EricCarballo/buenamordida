@@ -1,0 +1,105 @@
+---
+// "¿Para qué evento?": tarjetas con foto, número, nombre y botón que abre WhatsApp con el evento ya escrito.
+import Foto from '../ui/Foto.astro';
+import Flecha from '../ui/Flecha.astro';
+import Boton from '../ui/Boton.astro';
+import { eventos } from '../../datos/eventos';
+import { enlaceWhatsApp, mensajeEvento } from '../../datos/negocio';
+---
+<section id="eventos" class="eventos contenedor" aria-labelledby="titulo-eventos">
+  <div class="cabeza-seccion">
+    <p class="etiqueta">Tipos de eventos</p>
+    <h2 id="titulo-eventos" class="titulo titulo-seccion">¿Para qué<br />evento?</h2>
+  </div>
+
+  <ul class="eventos__lista">
+    {eventos.map((evento, i) => (
+      <li class="tarjeta">
+        <a class="tarjeta__enlace" href={enlaceWhatsApp(mensajeEvento(evento.paraMensaje))} target="_blank" rel="noopener">
+          <div class="tarjeta__marco" data-ventana>
+            <div class="tarjeta__foto" data-ventana-foto>
+              <Foto archivo={evento.foto} alt={evento.alt} sizes="(min-width: 64rem) 30vw, (min-width: 40rem) 48vw, 94vw" />
+            </div>
+          </div>
+          <div class="tarjeta__pie">
+            <span class="titulo tarjeta__numero" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+            <span class="tarjeta__textos">
+              <span class="titulo tarjeta__nombre">{evento.nombre}</span>
+              <span class="etiqueta tarjeta__detalle">{evento.detalle}</span>
+            </span>
+            <span class="tarjeta__flecha" aria-hidden="true"><Flecha /></span>
+            <span class="sr-only">Cotizar por WhatsApp</span>
+          </div>
+        </a>
+      </li>
+    ))}
+  </ul>
+
+  <div class="eventos__cierre">
+    <p class="titulo eventos__frase">¿Tu evento no está en la lista? También vamos.</p>
+    <div class="eventos__detalle">
+      <p>Fiestas en casa.<br />Salones y jardines.<br />Grandes o chiquitas.</p>
+      <Boton href={enlaceWhatsApp()} externo>Pregúntanos</Boton>
+    </div>
+  </div>
+</section>
+
+<style>
+  .eventos { padding-block: clamp(3rem, 6vw, 4rem) clamp(6rem, 11vw, 10rem); }
+  .eventos__lista {
+    display: grid;
+    gap: 2.25rem clamp(1rem, 2.2vw, 2rem);
+    margin: clamp(2.5rem, 6vw, 5.5rem) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 40rem) { .eventos__lista { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 64rem) { .eventos__lista { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 3.5rem; } }
+
+  .tarjeta__enlace { display: block; text-decoration: none; color: inherit; }
+  .tarjeta__marco { aspect-ratio: 1; border-radius: 0.875rem; overflow: hidden; background: var(--color-hueco); }
+  @media (min-width: 40rem) { .tarjeta__marco { aspect-ratio: 3 / 4; } }
+  .tarjeta__foto { height: 118%; margin-top: -9%; will-change: transform; }
+  .tarjeta__foto :global(.foto) { transition: transform 0.6s var(--ease-suave); }
+  .tarjeta__pie { display: flex; align-items: center; gap: 0.875rem; margin-top: 1rem; }
+  .tarjeta__numero {
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    flex: none;
+    border-radius: 50%;
+    background: var(--color-amarillo);
+    color: var(--color-sobre-amarillo);
+    font-size: 1.25rem;
+    line-height: 1;
+  }
+  .tarjeta__textos { display: flex; flex-direction: column; gap: 0.3rem; flex: 1; min-width: 0; }
+  .tarjeta__nombre { font-size: clamp(1.5rem, 2vw, 1.75rem); line-height: 1; }
+  .tarjeta__detalle { color: var(--color-apagado); font-size: 0.8125rem; }
+  .tarjeta__flecha {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex: none;
+    border-radius: 50%;
+    background: var(--color-amarillo);
+    color: var(--color-sobre-amarillo);
+    transition: transform 0.35s var(--ease-rebote);
+  }
+  @media (hover: hover) {
+    .tarjeta__enlace:hover .tarjeta__foto :global(.foto) { transform: scale(1.03); }
+    .tarjeta__enlace:hover .tarjeta__flecha { transform: rotate(45deg); }
+  }
+
+  .eventos__cierre { display: grid; gap: 1.5rem; margin-top: clamp(5rem, 10vw, 9rem); align-items: end; }
+  .eventos__frase { margin: 0; font-size: clamp(2.75rem, 5.4vw, 4.75rem); font-weight: 700; line-height: 0.92; }
+  .eventos__detalle { display: flex; flex-direction: column; align-items: flex-start; gap: 1.25rem; }
+  .eventos__detalle p { margin: 0; font: 500 1.0625rem/1.35 var(--font-texto); }
+  @media (min-width: 64rem) {
+    .eventos__cierre { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 1.25rem; }
+    .eventos__frase { grid-column: 1 / span 8; }
+    .eventos__detalle { grid-column: 10 / span 3; }
+  }
+</style>

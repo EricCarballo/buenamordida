@@ -1,0 +1,17 @@
+---
+import PlantillaBase from '../layouts/PlantillaBase.astro';
+import Boton from '../componentes/ui/Boton.astro';
+---
+<PlantillaBase titulo="Página no encontrada · Buena Mordida" descripcion="Esta página no existe. Regresa al inicio de Buena Mordida." conCarga={false}>
+  <section class="no-encontrada contenedor">
+    <h1 class="titulo">Aquí no hay<br />snacks</h1>
+    <p>La página que buscas no existe.</p>
+    <Boton href="/">Ir al inicio</Boton>
+  </section>
+</PlantillaBase>
+
+<style>
+  .no-encontrada { display: grid; place-content: center; justify-items: center; gap: 1.5rem; min-height: 100svh; text-align: center; }
+  .no-encontrada h1 { margin: 0; font-size: clamp(4rem, 12vw, 9rem); }
+  .no-encontrada p { margin: 0; font-size: 1.125rem; }
+</style>

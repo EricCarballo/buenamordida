@@ -1,0 +1,37 @@
+---
+// Datos estructurados (JSON-LD) para que Google entienda el negocio y dónde da servicio.
+import { negocio } from '../../datos/negocio';
+import { preguntas, esPendiente } from '../../datos/preguntas';
+import { nombresEventos } from '../../datos/eventos';
+
+const sitio = Astro.site?.href ?? '';
+const negocioLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FoodEstablishment',
+  '@id': `${sitio}#negocio`,
+  name: negocio.nombre,
+  slogan: negocio.lema,
+  description: negocio.descripcion,
+  url: sitio,
+  image: new URL('/og-buena-mordida.jpg', Astro.site).href,
+  logo: new URL('/icon-512.png', Astro.site).href,
+  telephone: negocio.telefonoInternacional,
+  address: { '@type': 'PostalAddress', addressLocality: negocio.ciudad, addressRegion: negocio.estado, addressCountry: negocio.pais },
+  areaServed: { '@type': 'City', name: `${negocio.ciudad}, ${negocio.estado}` },
+  servesCuisine: 'Snacks',
+  knowsAbout: nombresEventos,
+  sameAs: [negocio.instagram],
+  contactPoint: { '@type': 'ContactPoint', telephone: negocio.telefonoInternacional, contactType: 'reservations', availableLanguage: 'es' },
+};
+
+const listas = preguntas.filter((p) => !esPendiente(p.respuesta));
+const faqLd = listas.length
+  ? {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: listas.map((p) => ({ '@type': 'Question', name: p.pregunta, acceptedAnswer: { '@type': 'Answer', text: p.respuesta } })),
+    }
+  : null;
+---
+<script type="application/ld+json" set:html={JSON.stringify(negocioLd)} />
+{faqLd && <script type="application/ld+json" set:html={JSON.stringify(faqLd)} />}

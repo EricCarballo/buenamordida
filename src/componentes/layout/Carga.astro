@@ -1,0 +1,39 @@
+---
+// Pantalla de carga al estilo de two26: dos trazos de color cubren la pantalla, un trazo dibuja
+// el círculo, el logo rebota al centro y, cuando la página terminó de cargar, los trazos se van.
+// La animación vive en animaciones/carga.ts. Sin JS o con movimiento reducido no se muestra.
+import { Image } from 'astro:assets';
+import insignia from '../../assets/logo/insignia.png';
+---
+<div class="carga" data-carga aria-hidden="true">
+  <svg class="carga__fondo" viewBox="0 0 1500 1093" preserveAspectRatio="xMidYMid slice" fill="none">
+    <path data-carga-amarillo d="M1500 0C687.437 32.0206 767.477 1069.1 0 1093" stroke="#FFC23D" stroke-width="3000" stroke-linecap="round" />
+    <path data-carga-arena d="M0 0C812.563 32.0206 732.523 1069.1 1500 1093" stroke="#F9EFE2" stroke-width="3000" stroke-linecap="round" />
+  </svg>
+  <div class="carga__centro" data-carga-centro>
+    <svg class="carga__trazo" viewBox="0 0 400 400" fill="none">
+      <path data-carga-trazo d="M200 20 C 300 20 380 100 380 200 C 380 300 300 380 200 380 C 100 380 20 300 20 200 C 20 100 100 20 200 20 C 270 20 330 60 360 120" stroke="#19191A" stroke-width="14" stroke-linecap="round" />
+    </svg>
+    <Image src={insignia} alt="" width={420} height={421} loading="eager" class="carga__logo" data-carga-logo />
+  </div>
+</div>
+
+<style>
+  .carga { display: none; }
+  :global(html.cargando) .carga {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    pointer-events: all;
+    /* Si el JS falla, la pantalla se quita sola a los 6 s. */
+    animation: carga-salida 0.4s ease 6s forwards;
+  }
+  .carga__fondo { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .carga__centro { position: relative; width: min(62vw, 320px); aspect-ratio: 1; }
+  .carga__trazo { position: absolute; inset: -8%; width: 116%; height: 116%; overflow: visible; }
+  .carga__logo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  @keyframes carga-salida { to { opacity: 0; visibility: hidden; } }
+</style>

@@ -1,0 +1,50 @@
+---
+import { paquetes } from '../../datos/paquetes';
+import { enlaceWhatsApp } from '../../datos/negocio';
+---
+<section id="precios" class="paquetes contenedor" aria-labelledby="titulo-paquetes">
+  <div class="cabeza-seccion">
+    <p class="etiqueta">Precios</p>
+    <h2 id="titulo-paquetes" class="titulo titulo-seccion">Paquetes</h2>
+  </div>
+  <ul class="paquetes__lista">
+    {paquetes.map((p) => (
+      <li class:list={['paquete', { 'paquete--destacado': p.destacado }]}>
+        <h3 class="etiqueta">{p.nombre}</h3>
+        <p class="titulo paquete__precio">{p.precio}</p>
+        <p class="paquete__dato">{p.invitados}</p>
+        <p class="paquete__dato paquete__dato--ultimo">{p.incluye}</p>
+        <a class="paquete__boton" href={enlaceWhatsApp(`Hola Buena Mordida, me interesa el ${p.nombre} para mi evento.`)} target="_blank" rel="noopener">
+          Quiero este paquete<span class="sr-only">: {p.nombre}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</section>
+
+<style>
+  .paquetes { padding-block: clamp(1rem, 3vw, 2rem) clamp(6rem, 11vw, 10rem); }
+  .paquetes__lista { display: grid; gap: 0.875rem; margin: clamp(2rem, 5vw, 4.5rem) 0 0; padding: 0; list-style: none; }
+  @media (min-width: 64rem) { .paquetes__lista { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; } }
+  .paquete { display: flex; flex-direction: column; padding: clamp(1.5rem, 2.6vw, 2.125rem); border: 1.5px solid var(--color-tinta); border-radius: 1.375rem; }
+  .paquete--destacado { background: var(--color-amarillo); color: var(--color-sobre-amarillo); }
+  .paquete h3 { margin: 0; }
+  .paquete__precio { margin: 1.25rem 0 0.5rem; font-size: clamp(3.5rem, 5.8vw, 5.25rem); line-height: 0.9; }
+  .paquete__dato { margin: 0 0 0.25rem; font-size: 1.0625rem; }
+  .paquete__dato--ultimo { margin-bottom: 1.75rem; }
+  .paquete__boton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 3.25rem;
+    margin-top: auto;
+    border-radius: 999px;
+    background: var(--color-tinta);
+    color: var(--color-crema);
+    font: 500 1rem/1 var(--font-texto);
+    text-decoration: none;
+    transition: transform 0.25s var(--ease-suave);
+  }
+  @media (hover: hover) { .paquete__boton:hover { transform: translateY(-2px); } }
+  .paquete__boton:active { transform: scale(0.98); }
+</style>

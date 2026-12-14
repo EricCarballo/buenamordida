@@ -1,0 +1,55 @@
+---
+// Botón en píldora con círculo y flecha, como en el diseño aprobado.
+import Flecha from './Flecha.astro';
+
+interface Props {
+  href: string;
+  variante?: 'oscuro' | 'claro';
+  ancho?: boolean;
+  externo?: boolean;
+  class?: string;
+  'aria-label'?: string;
+}
+const { href, variante = 'oscuro', ancho = false, externo = false, class: clase = '', ...resto } = Astro.props;
+const atributosExternos = externo ? { target: '_blank', rel: 'noopener' } : {};
+---
+<a href={href} class:list={['boton', `boton--${variante}`, { 'boton--ancho': ancho }, clase]} {...atributosExternos} {...resto}>
+  <span><slot /></span>
+  <span class="boton__circulo"><Flecha /></span>
+</a>
+
+<style>
+  .boton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 2.875rem;
+    padding: 0.3125rem 0.3125rem 0.3125rem 1.25rem;
+    border-radius: 999px;
+    font: 500 0.9375rem/1 var(--font-texto);
+    text-decoration: none;
+    transition: transform 0.25s var(--ease-suave);
+  }
+  .boton--oscuro { background: var(--color-tinta); color: var(--color-crema); }
+  .boton--claro { background: var(--color-crema); color: var(--color-tinta); }
+  .boton--ancho { display: flex; width: 100%; min-height: 3.375rem; font-size: 1rem; }
+  .boton__circulo {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    flex: none;
+    border-radius: 50%;
+    background: var(--color-amarillo);
+    color: var(--color-sobre-amarillo);
+    transition: transform 0.35s var(--ease-rebote);
+  }
+  .boton--claro .boton__circulo { background: var(--color-tinta); color: var(--color-crema); }
+  .boton--ancho .boton__circulo { width: 2.75rem; height: 2.75rem; }
+  @media (hover: hover) {
+    .boton:hover { transform: translateY(-2px); }
+    .boton:hover .boton__circulo { transform: rotate(45deg); }
+  }
+  .boton:active { transform: scale(0.97); }
+</style>

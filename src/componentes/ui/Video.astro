@@ -1,0 +1,37 @@
+---
+// Video en loop, sin sonido, cargado solo cuando se acerca a la pantalla (ver animaciones/videos.ts).
+// Si el archivo no existe aún en src/assets/, muestra el espacio pendiente.
+interface Props { archivo: string; alt: string; class?: string }
+const { archivo, alt, class: clase = '' } = Astro.props;
+
+const videos = import.meta.glob<string>('/src/assets/**/*.{mp4,webm}', { query: '?url', import: 'default' });
+const buscar = async (ext: string) => {
+  const clave = Object.keys(videos).find((r) => r === `/src/assets/${archivo}.${ext}`);
+  return clave ? await videos[clave]() : null;
+};
+const mp4 = await buscar('mp4');
+const webm = await buscar('webm');
+---
+{mp4 || webm ? (
+  <video class:list={['video', clase]} muted loop playsinline preload="none" aria-label={alt} data-video-diferido>
+    {webm && <source data-src={webm} type="video/webm" />}
+    {mp4 && <source data-src={mp4} type="video/mp4" />}
+  </video>
+) : (
+  <div class:list={['video video--pendiente', clase]} role="img" aria-label={alt} data-pendiente={archivo}>
+    <span>Falta video: src/assets/{archivo}.mp4</span>
+  </div>
+)}
+
+<style>
+  .video { width: 100%; height: 100%; object-fit: cover; }
+  .video--pendiente {
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    background: var(--color-hueco);
+    color: #6B5F45;
+    font: 500 0.8125rem/1.3 var(--font-texto);
+    text-align: center;
+  }
+</style>

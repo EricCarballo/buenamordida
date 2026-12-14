@@ -1,0 +1,28 @@
+---
+import PlantillaBase from '../layouts/PlantillaBase.astro';
+import Portada from '../componentes/secciones/Portada.astro';
+import CintaCurva from '../componentes/secciones/CintaCurva.astro';
+import PorQue from '../componentes/secciones/PorQue.astro';
+import Galeria from '../componentes/secciones/Galeria.astro';
+import Eventos from '../componentes/secciones/Eventos.astro';
+import Menu from '../componentes/secciones/Menu.astro';
+import Opiniones from '../componentes/secciones/Opiniones.astro';
+import Paquetes from '../componentes/secciones/Paquetes.astro';
+import Preguntas from '../componentes/secciones/Preguntas.astro';
+import Cierre from '../componentes/secciones/Cierre.astro';
+
+const titulo = 'Buena Mordida · Barra de snacks para eventos en Navojoa, Sonora';
+const descripcion = 'Barra de snacks y vasitos preparados para bodas, XV años, cumpleaños, bautizos, graduaciones y eventos de empresa en Navojoa, Sonora. Agenda por WhatsApp.';
+---
+<PlantillaBase titulo={titulo} descripcion={descripcion}>
+  <Portada />
+  <CintaCurva />
+  <PorQue />
+  <Galeria />
+  <Eventos />
+  <Menu />
+  <Opiniones />
+  <Paquetes />
+  <Preguntas />
+  <Cierre slot="pie" />
+</PlantillaBase>
