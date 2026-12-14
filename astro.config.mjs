@@ -3,8 +3,8 @@ import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
 
-// Cambia SITE_URL cuando tengan dominio (por ejemplo https://buenamordida.mx).
-const SITE_URL = process.env.SITE_URL ?? 'https://buenamordida.vercel.app';
+// Dirección oficial (buenamordida.com redirige a www). Se puede sobrescribir con la variable SITE_URL.
+const SITE_URL = process.env.SITE_URL ?? 'https://www.buenamordida.com';
 
 export default defineConfig({
   site: SITE_URL,

@@ -5,3 +5,6 @@ dist/
 lab/
 .taste-skill/
 scrollcraft/
+
+.vercel
+.env*

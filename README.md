@@ -8,7 +8,7 @@
 
 Landing page para que quien entre sepa en segundos dónde poner la barra de snacks y para qué evento, y agende por WhatsApp.
 
-[Ver la web](https://buenamordida.vercel.app) · [WhatsApp](https://wa.me/526421076638) · [Instagram](https://www.instagram.com/snack.buenamordida)
+[Ver la web](https://www.buenamordida.com) · [WhatsApp](https://wa.me/526421076638) · [Instagram](https://www.instagram.com/snack.buenamordida)
 
 </div>
 
@@ -145,7 +145,7 @@ Los textos no están regados por el código: están en `src/datos/`. Los que tod
 - **WhatsApp, Instagram o ciudad:** `src/datos/negocio.ts`.
 - **Menú, paquetes, preguntas, opiniones:** su archivo en `src/datos/`.
 - **Preguntas frecuentes:** en cuanto una respuesta deja de estar entre corchetes, también se publica para Google (datos estructurados `FAQPage`).
-- **Dirección final del sitio:** cuando haya dominio, define la variable `SITE_URL` (en Vercel: *Settings → Environment Variables*). Mientras tanto se usa `https://buenamordida.vercel.app`.
+- **Dirección del sitio:** `https://www.buenamordida.com`, definida en `astro.config.mjs`. Si cambia, se puede sobrescribir con la variable `SITE_URL` (en Vercel: *Settings → Environment Variables*).
 
 ---
 
@@ -166,9 +166,9 @@ Sube los archivos a `src/assets/` con estos nombres. Sirve `.jpg`, `.png`, `.web
 
 ## Publicar
 
-La web está en **Vercel**. Cada `git push` a `main` la vuelve a publicar sola.
+La web está en **Vercel** y se ve en **[www.buenamordida.com](https://www.buenamordida.com)**. Cada `git push` a `main` la vuelve a publicar sola.
 
-Para conectar un dominio propio: en Vercel, *Settings → Domains*, y luego actualizar `SITE_URL`.
+El dominio está registrado en **Cloudflare**, con los registros DNS apuntando a Vercel en modo *DNS only* (nube gris). `buenamordida.com` redirige a `www.buenamordida.com`.
 
 ---
 
@@ -197,6 +197,6 @@ También incluye:
 - [ ] Fotos y video reales ([lista](#fotos-y-video)).
 - [ ] Textos del menú, paquetes, preguntas y reseñas reales.
 - [ ] Licencias web de las tipografías MD Nichrome y Neue Montreal. Mientras tanto se usan Bricolage Grotesque e Inter Tight (gratuitas).
-- [ ] Dominio propio.
+- [x] Dominio propio: buenamordida.com.
 
 El brief completo del proyecto está en [BRIEF.md](BRIEF.md).

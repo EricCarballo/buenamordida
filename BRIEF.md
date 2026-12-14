@@ -131,7 +131,7 @@ https://two26.studio/. No se copian su paleta ni sus textos: Buena Mordida tiene
   - `opiniones/cliente-1` a `opiniones/cliente-3`
 - [ ] Textos que faltan, en `src/datos/`: menú (`menu.ts`), paquetes y precios (`paquetes.ts`), respuestas de preguntas (`preguntas.ts`) y reseñas reales (`opiniones.ts`).
 - [ ] Licencias web de MD Nichrome y Neue Montreal, y sus archivos en `public/fuentes/`. Mientras tanto se usan Bricolage Grotesque (títulos) e Inter Tight (texto), que son gratis.
-- [ ] Dominio y hosting. Recomendado: Vercel (gratis) con la dirección provisional buenamordida.vercel.app; al tener dominio se cambia `SITE_URL`.
+- [x] Dominio y hosting: buenamordida.com (Cloudflare) publicado en Vercel. La dirección oficial es https://www.buenamordida.com.
 
 ---
 
