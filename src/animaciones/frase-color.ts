@@ -2,8 +2,9 @@
 // scroll. Al terminar, rebotan las píldoras. Es el momento para contarle a un amigo.
 import { gsap, SplitText } from './gsap';
 
-// Amarillo dorado del diseño aprobado: se distingue claramente de la tinta ya leída.
-const COLOR_SIN_LEER = '#E0A21F';
+// Dorado que se distingue claramente de la tinta ya leída. Es un poco más oscuro que el del
+// diseño (#E0A21F, 2.18:1) para pasar el contraste de texto grande de WCAG AA: 3.19:1 sobre la crema.
+const COLOR_SIN_LEER = '#BF8209';
 const COLOR_LEIDO = '#19191A';
 // Cuánto scroll dura la frase fija, en altos de pantalla (antes 1.8; se sentía demasiado largo).
 const RECORRIDO = '+=90%';

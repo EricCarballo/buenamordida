@@ -17,11 +17,11 @@ const anio = new Date().getFullYear();
     <div class="cierre__datos">
       <div>
         <p class="cierre__rotulo">WhatsApp</p>
-        <a href={enlaceWhatsApp()} target="_blank" rel="noopener">{negocio.telefono}</a>
+        <a href={enlaceWhatsApp()} target="_blank" rel="noopener">{negocio.telefono}<span class="sr-only"> (se abre en una pestaña nueva)</span></a>
       </div>
       <div>
         <p class="cierre__rotulo">Instagram</p>
-        <a href={negocio.instagram} target="_blank" rel="noopener">{negocio.instagramUsuario}</a>
+        <a href={negocio.instagram} target="_blank" rel="noopener">{negocio.instagramUsuario}<span class="sr-only"> (se abre en una pestaña nueva)</span></a>
       </div>
       <div>
         <p class="cierre__rotulo">Dónde</p>
@@ -33,7 +33,7 @@ const anio = new Date().getFullYear();
       </nav>
     </div>
   </div>
-  <div class="contenedor">
+  <div class="contenedor" data-cierre-pie>
     <div class="cierre__pie">
       <p class="cierre__derechos">© {anio} {negocio.nombre}. Hecho con antojo en {negocio.ciudad}.</p>
       <!-- Crédito del desarrollador: discreto, en la misma línea pequeña del ©. -->
@@ -57,7 +57,7 @@ const anio = new Date().getFullYear();
   .cierre__datos p { margin: 0; }
   /* 44 px de alto para tocarlos fácil en celular; el texto queda centrado en esa área. */
   .cierre__datos a { color: inherit; text-underline-offset: 0.2em; display: flex; align-items: center; width: fit-content; min-width: 2.75rem; min-height: 2.75rem; }
-  .cierre__datos nav a { margin-block: -0.35rem; }
+  /* Sin margen negativo: las áreas de 44 px no se enciman entre sí (WCAG 2.5.8). */
   .cierre__rotulo { margin-bottom: 0 !important; font-weight: 700; }
   @media (min-width: 64rem) {
     .cierre__rejilla { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 1.25rem; }

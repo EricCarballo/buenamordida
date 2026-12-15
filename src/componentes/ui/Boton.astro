@@ -14,7 +14,7 @@ const { href, variante = 'oscuro', ancho = false, externo = false, class: clase 
 const atributosExternos = externo ? { target: '_blank', rel: 'noopener' } : {};
 ---
 <a href={href} class:list={['boton', `boton--${variante}`, { 'boton--ancho': ancho }, clase]} {...atributosExternos} {...resto}>
-  <span><slot /></span>
+  <span><slot />{externo && <span class="sr-only"> (se abre en una pestaña nueva)</span>}</span>
   <span class="boton__circulo"><Flecha /></span>
 </a>
 
