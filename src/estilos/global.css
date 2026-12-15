@@ -44,6 +44,10 @@
   :focus-visible { outline: 3px solid var(--color-tinta); outline-offset: 3px; }
   img, video, svg { display: block; max-width: 100%; }
   [id] { scroll-margin-top: 5.5rem; }
+  /* Mientras se ve el aviso de cookies, la página guarda abajo su alto: nada queda tapado y el
+     foco del teclado no termina debajo del aviso (WCAG 2.4.11). Ver privacidad/consentimiento.ts. */
+  html.con-consentimiento { scroll-padding-bottom: var(--alto-consentimiento, 0px); }
+  html.con-consentimiento body { padding-bottom: var(--alto-consentimiento, 0px); }
 }
 
 @layer components {
