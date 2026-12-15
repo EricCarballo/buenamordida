@@ -1,4 +1,4 @@
-// Fila de fotos y video que corre de lado con el scroll.
+// Marquesina de fotos y video: avanza sola y se arrastra con el dedo o el mouse.
 // "archivo" es el nombre dentro de src/assets/ (sin extensión).
 
 export interface ElementoGaleria {

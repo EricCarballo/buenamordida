@@ -15,6 +15,8 @@ import { iniciarVideosDiferidos } from './videos';
 function iniciar(): void {
   iniciarVideosDiferidos();
   iniciarFondoCabecera();
+  // La galería se arrastra: va también con movimiento reducido.
+  iniciarGaleria();
 
   // Con movimiento reducido: sin pantalla de carga, sin scroll suave y sin animaciones.
   if (movimientoReducido()) {
@@ -26,7 +28,6 @@ function iniciar(): void {
   const entrarPortada = prepararPortada();
   iniciarCintaCurva();
   iniciarFraseColor();
-  iniciarGaleria();
   iniciarVentanas();
   iniciarLineaMenu();
   iniciarCabecera();
