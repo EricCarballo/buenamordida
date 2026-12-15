@@ -25,6 +25,8 @@ const { titulo, descripcion, conCarga = true } = Astro.props;
         var quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (quieto) d.classList.add('quieto');
         else if (d.dataset.conCarga !== 'no') d.classList.add('cargando');
+        // "Pausar movimiento" (animaciones/movimiento.ts) se respeta desde el primer cuadro.
+        try { if (localStorage.getItem('bm_movimiento') === 'pausado') d.dataset.movimiento = 'pausado'; } catch (e) {}
       })();
     </script>
   </head>

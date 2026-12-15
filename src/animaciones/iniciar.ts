@@ -12,8 +12,10 @@ import { iniciarCabecera, iniciarFondoCabecera } from './cabecera';
 import { iniciarCierre } from './cierre';
 import { iniciarVideosDiferidos } from './videos';
 import { iniciarOpiniones } from './opiniones';
+import { iniciarBotonesMovimiento } from './movimiento';
 
 function iniciar(): void {
+  iniciarBotonesMovimiento();
   iniciarVideosDiferidos();
   iniciarFondoCabecera();
   // La galería se arrastra y las reseñas se pausan fuera de pantalla: van también con movimiento reducido.

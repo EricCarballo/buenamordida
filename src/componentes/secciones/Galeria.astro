@@ -6,6 +6,7 @@
 import Foto from '../ui/Foto.astro';
 import Video from '../ui/Video.astro';
 import Flecha from '../ui/Flecha.astro';
+import BotonMovimiento from '../ui/BotonMovimiento.astro';
 import { galeria } from '../../datos/galeria';
 
 const COPIAS = 3;
@@ -32,6 +33,7 @@ const elementos = Array.from({ length: COPIAS }, () => galeria).flat();
       <span class="galeria__pista-circulo"><Flecha tamano={16} /></span>
     </p>
   </div>
+  <div class="contenedor galeria__controles"><BotonMovimiento /></div>
 </section>
 
 <style>
@@ -70,6 +72,7 @@ const elementos = Array.from({ length: COPIAS }, () => galeria).flat();
   /* La pista: píldora oscura como el botón Agendar, centrada sobre las fotos. Entra al llegar a la
      galería, se queda unos segundos y sale (animaciones/galeria.ts). No bloquea el arrastre. */
   .galeria__escena { position: relative; }
+  .galeria__controles { display: flex; justify-content: flex-end; margin-top: 1rem; }
   .galeria__pista {
     position: absolute;
     left: 50%;

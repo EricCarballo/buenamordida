@@ -9,6 +9,7 @@
 // en sentidos opuestos; se pausan al pasar el mouse o con el foco del teclado, cuando salen de la
 // pantalla (animaciones/opiniones.ts) y con "reducir movimiento" (ahí la fila se desliza a mano).
 import Foto from '../ui/Foto.astro';
+import BotonMovimiento from '../ui/BotonMovimiento.astro';
 import { opiniones } from '../../datos/opiniones';
 
 // Cada tira se repite REPETIR veces; solo la primera la leen los lectores de pantalla y el teclado.
@@ -65,6 +66,7 @@ const iniciales = (nombre: string) =>
       </div>
     ))}
   </div>
+  <div class="contenedor opiniones__controles"><BotonMovimiento /></div>
 </section>
 )}
 
@@ -114,6 +116,13 @@ const iniciales = (nombre: string) =>
     .marquesina::-webkit-scrollbar { display: none; }
     .marquesina__tira[aria-hidden] { display: none; }
   }
+  /* Igual con el botón "Pausar movimiento" (animaciones/movimiento.ts). */
+  :global(html[data-movimiento='pausado']) .marquesina { overflow-x: auto; scrollbar-width: none; }
+  :global(html[data-movimiento='pausado']) .marquesina::-webkit-scrollbar { display: none; }
+  :global(html[data-movimiento='pausado']) .marquesina__tira { animation-name: none; }
+  :global(html[data-movimiento='pausado']) .marquesina__tira[aria-hidden] { display: none; }
+  .marquesina:focus-visible { outline-offset: -3px; }
+  .opiniones__controles { display: flex; justify-content: flex-end; margin-top: 1.25rem; }
 
   /* Tarjeta: blanca sobre la crema, con un filo de tinta muy tenue y luz arriba. */
   .opinion {
