@@ -9,5 +9,8 @@ scrollcraft/
 .vercel
 .env*
 
+# Capturas de npm run validar
+validacion/
+
 # Originales de las fotos (sin comprimir); en src/assets van las versiones comprimidas
 fotos-originales/
