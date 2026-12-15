@@ -10,7 +10,7 @@ export interface ElementoGaleria {
 export const galeria: ElementoGaleria[] = [
   { tipo: 'foto', archivo: 'barra/barra-1', alt: 'Barra de snacks de Buena Mordida montada en un evento' },
   { tipo: 'foto', archivo: 'vasitos/vasito-cerca', alt: 'Vasito preparado de Buena Mordida visto de cerca' },
-  { tipo: 'video', archivo: 'videos/montaje', alt: 'Montaje de la barra de snacks' },
+  { tipo: 'video', archivo: 'videos/montaje', alt: 'Preparando vasitos en la barra de Buena Mordida durante un evento' },
   { tipo: 'foto', archivo: 'galeria/invitados', alt: 'Invitados disfrutando sus vasitos' },
-  { tipo: 'foto', archivo: 'barra/barra-2', alt: 'Detalle de la barra de snacks con los vasitos listos' },
+  { tipo: 'video', archivo: 'barra/barra-2', alt: 'Detalle de la barra de snacks con los vasitos listos' },
 ];

@@ -8,3 +8,6 @@ scrollcraft/
 
 .vercel
 .env*
+
+# Originales de las fotos (sin comprimir); en src/assets van las versiones comprimidas
+fotos-originales/
