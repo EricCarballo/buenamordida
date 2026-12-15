@@ -61,6 +61,10 @@ import Foto from '../ui/Foto.astro';
     font-size: clamp(4.4rem, 11.6vw, 10.5rem);
     line-height: 0.8;
   }
+  /* En celular cada línea ("Ponle sabor" / "a tu fiesta") debe caber completa, también a 320 px. */
+  @media (max-width: 47.99rem) {
+    .portada__titulo { font-size: min(18vw, 4.4rem); }
+  }
   .portada__linea { display: block; overflow: clip; padding-bottom: 0.04em; }
   .portada__linea > span { display: inline-block; }
 
@@ -82,6 +86,13 @@ import Foto from '../ui/Foto.astro';
     .pildora--1 { top: 9.2rem; left: 26%; }
     .pildora--2 { top: 2.4rem; left: 50%; right: auto; rotate: 3deg; }
     .pildora--3 { top: 16.2rem; left: auto; right: 22%; rotate: -4deg; }
+  }
+  /* En celular las píldoras siguen al tamaño del título (que cambia con el ancho), así la de abajo
+     siempre queda en el hueco entre el título y la mascota, también a 320 px. */
+  @media (max-width: 47.99rem) {
+    .portada__texto { --t: min(18vw, 4.4rem); --p: clamp(1rem, 3vh, 2rem); }
+    .pildora--2 { top: calc(var(--p) + var(--t) * 0.55); }
+    .pildora--3 { top: calc(var(--p) + var(--t) * 1.68 + 0.6rem); }
   }
 
   /* La mascota va debajo del título (como en el diseño): ocupa lo que queda de alto. */
