@@ -5,11 +5,13 @@
 <section class="porque" aria-labelledby="titulo-porque" data-porque>
   <div class="porque__fijo" data-porque-fijo>
     <h2 id="titulo-porque" class="etiqueta">Por qué agendar con nosotros</h2>
-    <p class="frase porque__frase" data-porque-frase>
-      Llevamos la barra a tu evento y preparamos cada vasito con producto de calidad y buena actitud. Tú nada más disfruta tu fiesta.
-    </p>
-    <span class="porque__pildora porque__pildora--1" data-porque-pildora>Buena actitud</span>
-    <span class="porque__pildora porque__pildora--2" data-porque-pildora>Vasitos de calidad</span>
+    <div class="porque__bloque">
+      <p class="frase porque__frase" data-porque-frase>
+        Llevamos la barra a tu evento y preparamos cada vasito con producto de calidad y buena actitud. Tú nada más disfruta tu fiesta.
+      </p>
+      <span class="porque__pildora porque__pildora--1" data-porque-pildora>Buena actitud</span>
+      <span class="porque__pildora porque__pildora--2" data-porque-pildora>Vasitos de calidad</span>
+    </div>
   </div>
 </section>
 
@@ -21,7 +23,8 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: clamp(1.75rem, 3vw, 2.75rem);
+    /* Espacio suficiente para que la píldora de arriba quepa entre la etiqueta y la frase. */
+    gap: clamp(3.75rem, 5vw, 4.5rem);
     min-height: 100svh;
     padding: 6rem clamp(1rem, 4vw, 3rem);
     text-align: center;
@@ -42,10 +45,9 @@
     font: 500 clamp(0.9375rem, 1.3vw, 1.125rem)/1 var(--font-texto);
     white-space: nowrap;
   }
-  .porque__pildora--1 { top: 34%; right: 6%; rotate: 6deg; }
-  .porque__pildora--2 { bottom: 24%; left: 6%; rotate: -5deg; }
-  @media (min-width: 64rem) {
-    .porque__pildora--1 { top: 38%; right: 14%; }
-    .porque__pildora--2 { bottom: 28%; left: 14%; }
-  }
+  /* Las píldoras van pegadas a las esquinas de la frase (no a la pantalla): como estampas en la
+     orilla, nunca encima de las palabras, mida lo que mida la frase en cada ancho. */
+  .porque__bloque { position: relative; }
+  .porque__pildora--1 { bottom: calc(100% + 0.6rem); right: 0; rotate: 6deg; }
+  .porque__pildora--2 { top: calc(100% + 0.6rem); left: 0; rotate: -5deg; }
 </style>
