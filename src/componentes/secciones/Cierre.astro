@@ -34,7 +34,11 @@ const anio = new Date().getFullYear();
     </div>
   </div>
   <div class="contenedor">
-    <p class="cierre__derechos">© {anio} {negocio.nombre}. Hecho con antojo en {negocio.ciudad}.</p>
+    <div class="cierre__pie">
+      <p class="cierre__derechos">© {anio} {negocio.nombre}. Hecho con antojo en {negocio.ciudad}.</p>
+      <!-- Crédito del desarrollador: discreto, en la misma línea pequeña del ©. -->
+      <p class="cierre__credito">¿Quieres una página como esta, un software u otro proyecto? <a href="mailto:ericjasiel.11@gmail.com?subject=Quiero%20un%20proyecto%20como%20Buena%20Mordida">Eric Carballo · ericjasiel.11@gmail.com</a></p>
+    </div>
     <p class="titulo cierre__nombre" aria-hidden="true">Buena Mordida</p>
   </div>
 </footer>
@@ -60,7 +64,11 @@ const anio = new Date().getFullYear();
     .cierre__accion { grid-column: 1 / span 6; }
     .cierre__datos { grid-column: 8 / span 5; }
   }
-  .cierre__derechos { position: relative; margin: clamp(3.5rem, 7vw, 5.5rem) 0 0.5rem; font: 600 0.8125rem/1.4 var(--font-texto); }
+  .cierre__pie { position: relative; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.25rem 2rem; margin: clamp(3.5rem, 7vw, 5.5rem) 0 0.5rem; }
+  .cierre__derechos { margin: 0; font: 600 0.8125rem/1.4 var(--font-texto); }
+  .cierre__credito { margin: 0; font: 500 0.75rem/1.4 var(--font-texto); color: rgb(22 22 22 / 0.72); }
+  .cierre__credito a { white-space: nowrap; color: inherit; text-decoration: underline; text-decoration-color: rgb(22 22 22 / 0.3); text-underline-offset: 0.2em; transition: color 0.2s ease, text-decoration-color 0.2s ease; }
+  @media (hover: hover) { .cierre__credito a:hover { color: var(--color-sobre-amarillo); text-decoration-color: currentColor; } }
   .cierre__nombre {
     position: relative;
     margin: 0 0 -0.11em;
