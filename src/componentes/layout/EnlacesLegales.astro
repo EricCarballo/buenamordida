@@ -1,0 +1,41 @@
+---
+// Enlaces legales del pie de página, en todas las páginas. "Configurar cookies" es un botón
+// porque abre el panel de preferencias (privacidad/consentimiento.ts), no lleva a otra página.
+interface Props { class?: string }
+const { class: clase = '' } = Astro.props;
+---
+<nav class:list={['legales', clase]} aria-label="Información legal">
+  <ul class="legales__lista">
+    <li><a href="/aviso-de-privacidad">Aviso de privacidad</a></li>
+    <li><a href="/terminos-y-condiciones">Términos y condiciones</a></li>
+    <li><a href="/politica-de-cookies">Política de cookies</a></li>
+    <li><a href="/accesibilidad">Accesibilidad</a></li>
+    <li class="legales__cookies"><button type="button" data-abrir-consentimiento>Configurar cookies</button></li>
+  </ul>
+</nav>
+
+<style>
+  .legales__lista { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 0; padding: 0; list-style: none; }
+  .legales a,
+  .legales button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: 600 0.8125rem/1.2 var(--font-texto);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+    transition: text-decoration-color 0.2s ease;
+  }
+  @media (hover: hover) {
+    .legales a:hover,
+    .legales button:hover { text-decoration-color: currentColor; }
+  }
+  /* Sin JavaScript el panel no puede abrirse: el botón no se muestra. */
+  :global(html:not(.js)) .legales__cookies { display: none; }
+</style>

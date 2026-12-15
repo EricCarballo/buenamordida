@@ -110,8 +110,10 @@ function revisarPagina() {
 
   for (const el of document.querySelectorAll('a[href], button, summary')) {
     if (!visible(el) || el.closest('.sr-only') || el.matches('.salto')) continue;
-    // Los enlaces dentro de un párrafo son texto corrido: no se les exige 44 px.
-    if (el.tagName === 'A' && el.closest('p') && el.closest('p').textContent.trim() !== el.textContent.trim()) continue;
+    // Enlaces y botones dentro de un párrafo o renglón de lista con más texto son texto corrido:
+    // no se les exige 44 px (excepción "en línea" de WCAG 2.5.8).
+    const corrido = el.closest('p, li');
+    if (el.tagName !== 'SUMMARY' && corrido && corrido.textContent.trim() !== el.textContent.trim()) continue;
     // Tamaño de diseño (sin transformaciones): una animación de entrada en curso no lo achica.
     const ancho = el.offsetWidth || el.getBoundingClientRect().width;
     const alto = el.offsetHeight || el.getBoundingClientRect().height;

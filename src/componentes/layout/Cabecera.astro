@@ -3,14 +3,17 @@ import { Image } from 'astro:assets';
 import insignia from '../../assets/logo/insignia.png';
 import Boton from '../ui/Boton.astro';
 import { enlaceWhatsApp } from '../../datos/negocio';
+// Fuera de la portada (páginas legales, 404) las secciones están en "/", no en esta página.
+const enInicio = Astro.url.pathname === '/';
+const base = enInicio ? '' : '/';
 ---
 <header class="cabecera" data-cabecera>
   <nav class="cabecera__nav" aria-label="Secciones">
-    <a href="#eventos" class="cabecera__pildora">Eventos</a>
-    <a href="#menu" class="cabecera__pildora">Menú</a>
-    <a href="#precios" class="cabecera__pildora cabecera__pildora--ancha">Precios</a>
+    <a href={`${base}#eventos`} class="cabecera__pildora">Eventos</a>
+    <a href={`${base}#menu`} class="cabecera__pildora">Menú</a>
+    <a href={`${base}#precios`} class="cabecera__pildora cabecera__pildora--ancha">Precios</a>
   </nav>
-  <a href="#contenido" class="cabecera__logo" aria-label="Buena Mordida, ir al inicio">
+  <a href={enInicio ? '#contenido' : '/'} class="cabecera__logo" aria-label="Buena Mordida, ir al inicio">
     <Image src={insignia} alt="" width={64} height={64} loading="eager" />
   </a>
   <div class="cabecera__derecha">

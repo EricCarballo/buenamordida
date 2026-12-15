@@ -1,6 +1,8 @@
 ---
 // Footer amarillo de color pleno: la acción final (WhatsApp), datos de contacto y el nombre gigante.
 import Boton from '../ui/Boton.astro';
+import EnlacesLegales from '../layout/EnlacesLegales.astro';
+import AvisoSimplificado from '../legal/AvisoSimplificado.astro';
 import { negocio, enlaceWhatsApp } from '../../datos/negocio';
 const anio = new Date().getFullYear();
 ---
@@ -13,6 +15,7 @@ const anio = new Date().getFullYear();
       <h2 class="titulo cierre__titulo">¿Ya sabes dónde va la barra?</h2>
       <p class="cierre__texto">Escríbenos por WhatsApp con la fecha y el tipo de evento.</p>
       <Boton href={enlaceWhatsApp()} externo class="cierre__boton">Agendar por WhatsApp</Boton>
+      <AvisoSimplificado class="cierre__aviso" />
     </div>
     <div class="cierre__datos">
       <div>
@@ -35,6 +38,7 @@ const anio = new Date().getFullYear();
   </div>
   <div class="contenedor" data-cierre-pie>
     <div class="cierre__pie">
+      <EnlacesLegales class="cierre__legales" />
       <p class="cierre__derechos">© {anio} {negocio.nombre}. Hecho con antojo en {negocio.ciudad}.</p>
       <!-- Crédito del desarrollador: discreto, en la misma línea pequeña del ©. -->
       <p class="cierre__credito">¿Quieres una página como esta, un software u otro proyecto? <a href="mailto:ericjasiel.11@gmail.com?subject=Quiero%20un%20proyecto%20como%20Buena%20Mordida">Eric Carballo · ericjasiel.11@gmail.com</a></p>
@@ -65,6 +69,8 @@ const anio = new Date().getFullYear();
     .cierre__datos { grid-column: 8 / span 5; }
   }
   .cierre__pie { position: relative; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.25rem 2rem; margin: clamp(3.5rem, 7vw, 5.5rem) 0 0.5rem; }
+  .cierre__pie :global(.cierre__legales) { flex-basis: 100%; margin-bottom: 0.5rem; }
+  .cierre__accion :global(.cierre__aviso) { margin-top: 1rem; }
   .cierre__derechos { margin: 0; font: 600 0.8125rem/1.4 var(--font-texto); }
   .cierre__credito { margin: 0; font: 500 0.75rem/1.4 var(--font-texto); color: rgb(22 22 22 / 0.72); }
   .cierre__credito a { white-space: nowrap; color: inherit; text-decoration: underline; text-decoration-color: rgb(22 22 22 / 0.3); text-underline-offset: 0.2em; transition: color 0.2s ease, text-decoration-color 0.2s ease; }

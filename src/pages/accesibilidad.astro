@@ -1,0 +1,66 @@
+---
+// Declaración de accesibilidad. Si cambia algo del sitio que afecte la accesibilidad (por ejemplo,
+// un formulario o un video con sonido), actualiza las medidas y las limitaciones conocidas.
+import PaginaLegal from '../layouts/PaginaLegal.astro';
+import { legal } from '../datos/legal';
+import { negocio, enlaceWhatsApp } from '../datos/negocio';
+
+const secciones = [
+  { id: 'compromiso', titulo: 'Nuestro compromiso' },
+  { id: 'medidas', titulo: 'Qué hicimos' },
+  { id: 'limitaciones', titulo: 'Limitaciones conocidas' },
+  { id: 'reportar', titulo: 'Reporta una barrera' },
+];
+---
+<PaginaLegal
+  titulo="Accesibilidad"
+  descripcion="Declaración de accesibilidad del sitio de Buena Mordida: objetivo WCAG 2.2 nivel AA, limitaciones conocidas y cómo reportar barreras."
+  secciones={secciones}
+>
+  <h2 id="compromiso">Nuestro compromiso</h2>
+  <p>
+    Queremos que cualquier persona pueda conocer y contratar {negocio.nombre}, también quien usa lector de
+    pantalla, navega solo con el teclado, amplía el texto o prefiere menos movimiento. Nuestro objetivo es
+    cumplir las Pautas de Accesibilidad para el Contenido Web (WCAG) 2.2 en el nivel AA.
+  </p>
+
+  <h2 id="medidas">Qué hicimos</h2>
+  <ul>
+    <li>Estructura con encabezados en orden, regiones (cabecera, navegación, contenido y pie) y un enlace “Saltar al contenido” al inicio.</li>
+    <li>Textos alternativos en fotos y videos; las imágenes decorativas se ocultan a los lectores de pantalla.</li>
+    <li>Todo se puede usar con el teclado, con un indicador de foco visible.</li>
+    <li>Contraste de texto de al menos 4.5:1 (3:1 en textos grandes) y botones de al menos 44 × 44 píxeles en celular.</li>
+    <li>
+      Si activas “reducir movimiento” en tu sistema, las animaciones se detienen. Además, el botón
+      “Pausar movimiento” de la galería y de las reseñas detiene todo lo que se mueve solo.
+    </li>
+    <li>Los videos no tienen sonido y no hay nada que parpadee.</li>
+    <li>Los enlaces que se abren en otra pestaña o en la app de WhatsApp lo avisan a los lectores de pantalla.</li>
+    <li>El aviso de cookies se puede usar con teclado y lector de pantalla, y anuncia cuando guardas tus preferencias.</li>
+    <li>Revisamos las páginas con herramientas automáticas (axe-core) en celular y computadora.</li>
+  </ul>
+
+  <h2 id="limitaciones">Limitaciones conocidas</h2>
+  <ul>
+    <li>
+      La cotización se hace por WhatsApp, un servicio externo cuya accesibilidad no controlamos. Si te resulta
+      difícil, también puedes llamarnos al {legal.telefono}.
+    </li>
+    <li>Los videos de la galería son ambientales y no tienen audio ni descripción de audio; lo importante de cada uno está en su texto alternativo.</li>
+    <li>Aún no hemos hecho pruebas con personas usuarias de tecnologías de apoyo. Si encuentras un problema, nos ayuda mucho saberlo.</li>
+  </ul>
+
+  <h2 id="reportar">Reporta una barrera</h2>
+  <p>
+    Si algo del sitio no te funciona, cuéntanos qué pasó, en qué página y con qué navegador o tecnología de
+    apoyo. Te responderemos lo antes posible.
+  </p>
+  <ul>
+    <li>Correo: {legal.emailPrivacidad} (asunto “Accesibilidad”)</li>
+    <li>
+      WhatsApp: <a href={enlaceWhatsApp('Hola Buena Mordida, quiero reportar un problema de accesibilidad en el sitio.')} target="_blank" rel="noopener">
+        {legal.telefono}<span class="sr-only"> (se abre en una pestaña nueva)</span>
+      </a>
+    </li>
+  </ul>
+</PaginaLegal>
