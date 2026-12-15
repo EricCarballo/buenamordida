@@ -1,5 +1,6 @@
 // Reseñas reales de clientes (de Instagram o WhatsApp, con su permiso).
-// "foto" es opcional: archivo dentro de src/assets/opiniones/.
+// "foto" es opcional: archivo dentro de src/assets/opiniones/; si no hay, se muestran las iniciales.
+// Se muestran en dos filas que avanzan en sentidos opuestos; con 8 o más se reparten entre las dos.
 
 export interface Opinion {
   texto: string;
