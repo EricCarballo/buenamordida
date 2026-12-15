@@ -10,7 +10,7 @@ export interface Opinion {
 }
 
 export const opiniones: Opinion[] = [
-  { texto: '[Reseña de un cliente, de Instagram o WhatsApp]', nombre: '[Nombre]', evento: '[Tipo de evento]', foto: 'opiniones/cliente-1' },
+  { texto: 'Muy amables y muy rico todo', nombre: 'Yosselin', evento: 'Cumpleaños', foto: 'opiniones/cliente-1' },
   { texto: '[Reseña de un cliente, de Instagram o WhatsApp]', nombre: '[Nombre]', evento: '[Tipo de evento]', foto: 'opiniones/cliente-2' },
   { texto: '[Reseña de un cliente, de Instagram o WhatsApp]', nombre: '[Nombre]', evento: '[Tipo de evento]', foto: 'opiniones/cliente-3' },
 ];
