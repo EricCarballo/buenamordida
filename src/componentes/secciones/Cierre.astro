@@ -29,7 +29,7 @@ const anio = new Date().getFullYear();
       </div>
       <nav aria-label="Secciones (pie de página)">
         <p class="cierre__rotulo">Menú</p>
-        <a href="#eventos">Eventos</a><br /><a href="#menu">Menú</a><br /><a href="#precios">Precios</a>
+        <a href="#eventos">Eventos</a><a href="#menu">Menú</a><a href="#precios">Precios</a>
       </nav>
     </div>
   </div>
@@ -48,9 +48,13 @@ const anio = new Date().getFullYear();
   .cierre__accion :global(.cierre__boton) { width: 100%; min-height: 3.5rem; font-size: 1rem; }
   @media (min-width: 40rem) { .cierre__accion :global(.cierre__boton) { width: auto; } }
   .cierre__datos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; align-content: start; font: 500 1.0625rem/1.5 var(--font-texto); }
+  /* En celulares chicos (320 px) "@snack.buenamordida" no cabe en media columna: va una sola. */
+  @media (max-width: 22.5rem) { .cierre__datos { grid-template-columns: minmax(0, 1fr); gap: 1.1rem; } }
   .cierre__datos p { margin: 0; }
-  .cierre__datos a { color: inherit; text-underline-offset: 0.2em; display: inline-block; min-height: 1.6em; }
-  .cierre__rotulo { margin-bottom: 0.35rem !important; font-weight: 700; }
+  /* 44 px de alto para tocarlos fácil en celular; el texto queda centrado en esa área. */
+  .cierre__datos a { color: inherit; text-underline-offset: 0.2em; display: flex; align-items: center; width: fit-content; min-width: 2.75rem; min-height: 2.75rem; }
+  .cierre__datos nav a { margin-block: -0.35rem; }
+  .cierre__rotulo { margin-bottom: 0 !important; font-weight: 700; }
   @media (min-width: 64rem) {
     .cierre__rejilla { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 1.25rem; }
     .cierre__accion { grid-column: 1 / span 6; }
