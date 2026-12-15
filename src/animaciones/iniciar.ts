@@ -11,10 +11,14 @@ import { iniciarLineaMenu } from './linea-menu';
 import { iniciarCabecera, iniciarFondoCabecera } from './cabecera';
 import { iniciarCierre } from './cierre';
 import { iniciarVideosDiferidos } from './videos';
+import { iniciarOpiniones } from './opiniones';
 
 function iniciar(): void {
   iniciarVideosDiferidos();
   iniciarFondoCabecera();
+  // La galería se arrastra y las reseñas se pausan fuera de pantalla: van también con movimiento reducido.
+  iniciarGaleria();
+  iniciarOpiniones();
 
   // Con movimiento reducido: sin pantalla de carga, sin scroll suave y sin animaciones.
   if (movimientoReducido()) {
@@ -26,7 +30,6 @@ function iniciar(): void {
   const entrarPortada = prepararPortada();
   iniciarCintaCurva();
   iniciarFraseColor();
-  iniciarGaleria();
   iniciarVentanas();
   iniciarLineaMenu();
   iniciarCabecera();

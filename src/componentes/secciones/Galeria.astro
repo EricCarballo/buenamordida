@@ -1,40 +1,119 @@
 ---
-// Fila de fotos y video que se sale por los lados y corre de lado con el scroll (animaciones/galeria.ts).
+// Marquesina de fotos y video que avanza sola y se arrastra con inercia (animaciones/galeria.ts).
+// Las fotos se repiten COPIAS veces para que el loop no tenga costuras; las copias van ocultas
+// para lectores de pantalla y, con "reducir movimiento", desaparecen y la fila se desliza normal.
+// Encima aparece unos segundos una píldora que invita a deslizar y luego se va.
 import Foto from '../ui/Foto.astro';
 import Video from '../ui/Video.astro';
+import Flecha from '../ui/Flecha.astro';
 import { galeria } from '../../datos/galeria';
+
+const COPIAS = 3;
+const elementos = Array.from({ length: COPIAS }, () => galeria).flat();
 ---
 <section class="galeria" aria-label="Fotos de la barra y los vasitos" data-galeria>
-  <ul class="galeria__fila" data-galeria-fila>
-    {galeria.map((el) => (
-      <li class="galeria__marco">
-        {el.tipo === 'video'
-          ? <Video archivo={el.archivo} alt={el.alt} />
-          : <Foto archivo={el.archivo} alt={el.alt} sizes="(min-width: 64rem) 480px, 66vw" />}
-      </li>
-    ))}
-  </ul>
+  <div class="galeria__escena">
+    <div class="galeria__marquesina" data-galeria-raiz data-copias={COPIAS} tabindex="0" role="region" aria-label="Fotos y videos. Desliza o arrastra para ver más; también con las flechas del teclado.">
+      <ul class="galeria__fila" data-galeria-fila>
+        {elementos.map((el, i) => {
+          const copia = i >= galeria.length;
+          return (
+            <li class="galeria__marco" aria-hidden={copia ? 'true' : undefined} data-marquee-copy={copia ? 'duplicate' : 'original'}>
+              {el.tipo === 'video'
+                ? <Video archivo={el.archivo} alt={el.alt} />
+                : <Foto archivo={el.archivo} alt={el.alt} sizes="(min-width: 64rem) 480px, 66vw" />}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+    <p class="galeria__pista" data-galeria-pista aria-hidden="true">
+      <span>Desliza para ver más</span>
+      <span class="galeria__pista-circulo"><Flecha tamano={16} /></span>
+    </p>
+  </div>
 </section>
 
 <style>
-  .galeria { padding-block: clamp(2rem, 5vw, 4rem) clamp(5rem, 10vw, 9rem); overflow: clip; }
+  .galeria {
+    padding-block: clamp(2rem, 5vw, 4rem) clamp(5rem, 10vw, 9rem);
+  }
+  .galeria__marquesina {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    cursor: grab;
+    outline-offset: 4px;
+  }
+  .galeria__marquesina:active { cursor: grabbing; }
+  .galeria__marquesina:focus-visible { outline: 3px solid var(--color-tinta); }
   .galeria__fila {
     display: flex;
+    align-items: center;
     gap: clamp(0.625rem, 1.2vw, 1rem);
+    width: max-content;
     margin: 0;
     padding: 0;
     list-style: none;
-    width: max-content;
-    margin-left: clamp(-4rem, -8vw, -7.5rem);
-    will-change: transform;
   }
   .galeria__marco {
+    flex: none;
     width: clamp(15.5rem, 33vw, 30rem);
     aspect-ratio: 24 / 25;
     border-radius: 0.875rem;
     overflow: hidden;
     background: var(--color-hueco);
   }
-  .galeria__marco :global(img) { transition: transform 0.6s var(--ease-suave); }
+  .galeria__marco :global(img) { transition: transform 0.6s var(--ease-suave); -webkit-user-drag: none; user-select: none; }
   @media (hover: hover) { .galeria__marco:hover :global(img) { transform: scale(1.03); } }
+
+  /* La pista: píldora oscura como el botón Agendar, centrada sobre las fotos. Entra al llegar a la
+     galería, se queda unos segundos y sale (animaciones/galeria.ts). No bloquea el arrastre. */
+  .galeria__escena { position: relative; }
+  .galeria__pista {
+    position: absolute;
+    left: 50%;
+    bottom: clamp(1rem, 3vw, 2rem);
+    translate: -50% 0;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.875rem;
+    margin: 0;
+    padding: 0.4375rem 0.4375rem 0.4375rem 1.5rem;
+    border-radius: 999px;
+    background: var(--color-tinta);
+    color: var(--color-crema);
+    font: 600 clamp(1rem, 1.4vw, 1.1875rem)/1 var(--font-texto);
+    white-space: nowrap;
+    box-shadow: 0 0.75rem 2rem -0.75rem rgb(25 25 26 / 0.45);
+    pointer-events: none;
+    visibility: hidden;
+    opacity: 0;
+  }
+  :global(html:not(.js)) .galeria__pista { display: none; }
+  .galeria__pista-circulo {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    background: var(--color-amarillo);
+    color: var(--color-sobre-amarillo);
+  }
+  .galeria__pista-circulo :global(svg) { rotate: 45deg; animation: galeria-empuje 1.1s var(--ease-suave) infinite; }
+  @keyframes galeria-empuje { 0%, 100% { translate: -3px 0; } 50% { translate: 4px 0; } }
+
+  /* Sin JavaScript la fila no se anima: se desliza normal y sin copias. */
+  :global(html:not(.js)) .galeria__marquesina { overflow-x: auto; }
+  :global(html:not(.js)) .galeria__marco[data-marquee-copy='duplicate'] { display: none; }
+
+  /* Sin movimiento (estilos del componente original): fila deslizable normal y sin copias. */
+  @media (prefers-reduced-motion: reduce) {
+    .galeria__marquesina { overflow-x: auto; scrollbar-width: none; cursor: auto; }
+    .galeria__marquesina::-webkit-scrollbar { display: none; }
+    .galeria__fila { transform: none !important; padding-inline: clamp(0.75rem, 1.6vw, 1.25rem); }
+    .galeria__marco[data-marquee-copy='duplicate'] { display: none; }
+    .galeria__pista-circulo :global(svg) { animation: none; }
+  }
 </style>
