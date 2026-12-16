@@ -1,0 +1,71 @@
+---
+// Paso 2 de 2: código TOTP o código de recuperación. El 2FA es obligatorio para todas las cuentas.
+import Acceso from '../../../layouts/Acceso.astro';
+import Campo from '../../../componentes/Campo.astro';
+import Csrf from '../../../componentes/Csrf.astro';
+import Alerta from '../../../componentes/Alerta.astro';
+import Progreso from '../../../componentes/Progreso.astro';
+import { pasoSegundoFactor } from '../../../servidor/acceso';
+import { ponerCookie, quitarCookie } from '../../../servidor/sesiones';
+
+const sesion = Astro.locals.sesion;
+if (!sesion || sesion.estado !== 'pendiente_2fa') return Astro.redirect('/admin/login', 303);
+
+let error: string | null = null;
+let metodo: 'totp' | 'recuperacion' = 'totp';
+if (Astro.request.method === 'POST') {
+  const datos = await Astro.request.formData();
+  metodo = datos.get('metodo') === 'recuperacion' ? 'recuperacion' : 'totp';
+  const r = await pasoSegundoFactor(sesion, datos, { ip: Astro.locals.ip, userAgent: Astro.locals.userAgent });
+  if (r.ok) {
+    ponerCookie(Astro.cookies, r.token, r.expiraEn);
+    const params = new URLSearchParams({ ok: 'bienvenida' });
+    if (r.ipNueva) params.set('ipnueva', '1');
+    if (r.codigosRestantes !== undefined) params.set('codigos', String(r.codigosRestantes));
+    return Astro.redirect(`/admin?${params}`, 303);
+  }
+  if (r.reiniciar) {
+    quitarCookie(Astro.cookies);
+    return Astro.redirect('/admin/login?vencida=1', 303);
+  }
+  error = r.mensaje;
+  Astro.response.status = r.estado;
+}
+const recuperacion = metodo === 'recuperacion';
+---
+<Acceso titulo="Verificar">
+  <Progreso paso={2} total={2} nombre="tu código" />
+  <div class="pila">
+    <h1 class="titulo titulo--lg">Un paso más</h1>
+    <p class="subtitulo">Confirma que eres tú con tu app de autenticación.</p>
+  </div>
+  {error && <Alerta tipo="error">{error}</Alerta>}
+  <form method="post" class="pila" data-un-envio novalidate>
+    <Csrf />
+    <fieldset class="opciones">
+      <legend>¿Con qué quieres verificar?</legend>
+      <div class="opciones__lista">
+        <label class="opcion"><input type="radio" name="metodo" value="totp" checked={!recuperacion} /><span>App de autenticación</span></label>
+        <label class="opcion"><input type="radio" name="metodo" value="recuperacion" checked={recuperacion} /><span>Código de recuperación</span></label>
+      </div>
+    </fieldset>
+    <Campo
+      id="codigo"
+      etiqueta={recuperacion ? 'Código de recuperación' : 'Código de 6 dígitos'}
+      ayuda={recuperacion ? 'Uno de los 10 códigos que guardaste, por ejemplo ABCDE-23456.' : 'Lo muestra tu app de autenticación y cambia cada 30 segundos.'}
+      clase="campo--codigo"
+      requerido
+      autocompletar={recuperacion ? 'off' : 'one-time-code'}
+      modoTeclado={recuperacion ? 'text' : 'numeric'}
+      maximo={recuperacion ? 11 : 6}
+      extra={{ 'data-codigo': true, autocapitalize: 'characters', spellcheck: 'false', autofocus: !error }}
+    />
+    <div class="acciones acciones--llenas">
+      <button type="submit" class="boton boton--acento">Verificar</button>
+    </div>
+  </form>
+  <form method="post" action="/admin/salir">
+    <Csrf />
+    <button type="submit" class="enlace-boton">Entrar con otra cuenta</button>
+  </form>
+</Acceso>

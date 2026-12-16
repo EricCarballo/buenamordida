@@ -1,0 +1,3 @@
+# Panel privado: no indexar nada.
+User-agent: *
+Disallow: /

@@ -1,0 +1,17 @@
+---
+// Zona de avisos (aria-live="polite"). El aviso inicial va en un <template> y el script lo inserta
+// después de cargar, para que el lector de pantalla lo anuncie. Sin JS, se ve como texto normal.
+import { avisoDe } from '../lib/avisos';
+const aviso = avisoDe(Astro.url);
+---
+<div class="toast-zona" role="status" aria-live="polite" aria-atomic="true" data-toast-zona></div>
+{aviso && (
+  <template data-toast-inicial>
+    <div class="toast">
+      <img class="toast__medalla" src="/marca/insignia-96.webp" width="96" height="96" alt="" />
+      <p class="toast__texto">{aviso}</p>
+      <button type="button" class="toast__cerrar" data-toast-cerrar aria-label="Cerrar aviso">×</button>
+    </div>
+  </template>
+)}
+<noscript>{aviso && <p class="alerta alerta--exito">{aviso}</p>}</noscript>

@@ -1,29 +1,31 @@
 @import "tailwindcss";
 @import "@fontsource-variable/bricolage-grotesque/wdth.css";
 @import "@fontsource-variable/inter-tight/index.css";
+@import "./tokens.css";
 
 /*
-  Tema de Buena Mordida (colores del BRIEF, solo modo claro).
-  Fuentes provisionales: cuando lleguen las licencias, cambia --font-display por "MD Nichrome"
-  y --font-texto por "Neue Montreal" (archivos .woff2 en public/fuentes/).
+  Tema de Buena Mordida (solo modo claro). Los valores viven en tokens.css, que comparte el panel
+  administrativo (admin/); aquí solo se nombran para las utilidades de Tailwind.
+  Fuentes provisionales: cuando lleguen las licencias, cambia --bm-fuente-display por "MD Nichrome"
+  y --bm-fuente-texto por "Neue Montreal" en tokens.css.
 */
 @theme {
-  --color-crema: oklch(0.9901 0.0161 95.2193);      /* #FFFCF0 fondo */
-  --color-tinta: oklch(0.2138 0.0019 286.2347);     /* #19191A texto */
-  --color-amarillo: oklch(0.8480 0.1563 82.4419);   /* #FFC23D acento */
-  --color-sobre-amarillo: oklch(0.2002 0 0);        /* #161616 texto sobre amarillo */
-  --color-arena: oklch(0.9565 0.0204 74.6609);      /* #F9EFE2 */
-  --color-apagado: oklch(0.47 0 0);                 /* gris de texto secundario con contraste AA */
-  --color-hueco: #F2E6C8;                           /* espacio de foto pendiente */
-  --color-amarillo-palido: #F4E0A6;                 /* línea del menú todavía sin dibujar */
-  --color-amarillo-claro: #FFD36B;                  /* trazo del footer */
+  --color-crema: var(--bm-crema);
+  --color-tinta: var(--bm-tinta);
+  --color-amarillo: var(--bm-amarillo);
+  --color-sobre-amarillo: var(--bm-sobre-amarillo);
+  --color-arena: var(--bm-arena);
+  --color-apagado: var(--bm-apagado);
+  --color-hueco: var(--bm-hueco);
+  --color-amarillo-palido: var(--bm-amarillo-palido);
+  --color-amarillo-claro: var(--bm-amarillo-claro);
 
-  --font-display: "Bricolage Grotesque Variable", "Arial Narrow", sans-serif;
-  --font-texto: "Inter Tight Variable", system-ui, sans-serif;
+  --font-display: var(--bm-fuente-display);
+  --font-texto: var(--bm-fuente-texto);
 
   /* Rebote corto a propósito: solo en hovers chicos (flecha, logo), va con la mascota caricatura. */
-  --ease-rebote: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --ease-suave: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-rebote: var(--bm-ease-rebote);
+  --ease-suave: var(--bm-ease-suave);
 }
 
 @layer base {

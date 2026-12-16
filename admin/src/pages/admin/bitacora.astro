@@ -1,0 +1,81 @@
+---
+// Bitácora inmutable (solo owner): filtros, paginación y exportación a CSV.
+import Panel from '../../layouts/Panel.astro';
+import Estado from '../../componentes/Estado.astro';
+import { exigir } from '../../servidor/autorizacion';
+import { ACCIONES, consultar, type Accion } from '../../servidor/bitacora';
+import { leerFiltros } from '../../lib/filtros-bitacora';
+import { dispositivo, fechaHora } from '../../lib/formato';
+
+const s = await exigir(Astro, 'owner');
+if (s instanceof Response) return s;
+
+const { filtros, crudos, pagina } = leerFiltros(Astro.url);
+const POR_PAGINA = 50;
+const { filas, total } = await consultar(filtros, pagina, POR_PAGINA);
+const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
+const consulta = (extra: Record<string, string>) => new URLSearchParams(Object.entries({ ...crudos, ...extra }).filter(([, v]) => v)).toString();
+const hayFiltros = Object.values(crudos).some(Boolean);
+const detalle = (d: Record<string, unknown> | null) => (d ? Object.entries(d).map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`).join(' · ') : '');
+---
+<Panel titulo="Bitácora">
+  <div class="cabeza">
+    <h1 class="titulo titulo--lg">Bitácora</h1>
+    <p class="subtitulo">Todo lo que pasa en el panel. Nadie puede editarla ni borrarla.</p>
+  </div>
+
+  <form method="get" class="filtros tarjeta" role="search" aria-label="Filtrar la bitácora">
+    <div class="campo">
+      <label for="f-accion">Acción</label>
+      <select id="f-accion" name="accion">
+        <option value="">Todas</option>
+        {Object.entries(ACCIONES).map(([k, v]) => <option value={k} selected={crudos.accion === k}>{v}</option>)}
+      </select>
+    </div>
+    <div class="campo"><label for="f-usuario">Usuario</label><input id="f-usuario" name="usuario" type="search" value={crudos.nombre} autocomplete="off" /></div>
+    <div class="campo"><label for="f-desde">Desde</label><input id="f-desde" name="desde" type="date" value={crudos.desde} /></div>
+    <div class="campo"><label for="f-hasta">Hasta</label><input id="f-hasta" name="hasta" type="date" value={crudos.hasta} /></div>
+    <div class="acciones">
+      <button type="submit" class="boton boton--acento">Filtrar</button>
+      {hayFiltros && <a class="boton boton--fantasma" href="/admin/bitacora">Quitar filtros</a>}
+      <a class="boton boton--suave" href={`/admin/bitacora.csv?${consulta({})}`} download>Exportar CSV<span class="sr-only"> con estos filtros</span></a>
+    </div>
+  </form>
+
+  <p class="texto-sm apagado" role="status">{total === 1 ? '1 movimiento' : `${total.toLocaleString('es-MX')} movimientos`}{hayFiltros ? ' con estos filtros' : ''}.</p>
+
+  {filas.length === 0 ? (
+    <Estado titulo={hayFiltros ? 'Nada con esos filtros' : 'Aún no hay movimientos'}>
+      <p class="apagado">{hayFiltros ? 'Prueba con otras fechas o quita los filtros.' : 'Aquí aparecerá cada inicio de sesión y cada cambio.'}</p>
+    </Estado>
+  ) : (
+    <div class="tabla-marco" tabindex="0" role="region" aria-labelledby="tabla-titulo">
+      <table class="tabla">
+        <caption id="tabla-titulo">Movimientos, del más reciente al más antiguo{paginas > 1 ? ` (página ${pagina} de ${paginas})` : ''}</caption>
+        <thead>
+          <tr><th scope="col">Fecha</th><th scope="col">Acción</th><th scope="col">Usuario</th><th scope="col">IP</th><th scope="col">Dispositivo</th><th scope="col">Detalle</th></tr>
+        </thead>
+        <tbody>
+          {filas.map((f) => (
+            <tr>
+              <td>{fechaHora(f.fecha)}</td>
+              <th scope="row">{ACCIONES[f.accion as Accion] ?? f.accion}</th>
+              <td>{f.nombre ?? '—'}</td>
+              <td><code>{f.ip ?? '—'}</code></td>
+              <td>{dispositivo(f.userAgent)}</td>
+              <td>{detalle(f.detalle)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )}
+
+  {paginas > 1 && (
+    <nav class="paginacion" aria-label="Páginas de la bitácora">
+      {pagina > 1 ? <a class="boton boton--fantasma boton--chico" href={`/admin/bitacora?${consulta({ pagina: String(pagina - 1) })}`}>← Más recientes</a> : <span />}
+      <span class="texto-sm">Página {pagina} de {paginas}</span>
+      {pagina < paginas ? <a class="boton boton--fantasma boton--chico" href={`/admin/bitacora?${consulta({ pagina: String(pagina + 1) })}`}>Más antiguos →</a> : <span />}
+    </nav>
+  )}
+</Panel>

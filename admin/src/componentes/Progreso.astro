@@ -1,0 +1,11 @@
+---
+// Progreso segmentado (rayitas). El texto "Paso X de Y" es la información; las rayas la acompañan.
+interface Props { paso: number; total: number; nombre?: string }
+const { paso, total, nombre } = Astro.props;
+---
+<div class="progreso">
+  <p class="progreso__texto">Paso {paso} de {total}{nombre && <span class="apagado">: {nombre}</span>}</p>
+  <div class="progreso__rayas" aria-hidden="true">
+    {Array.from({ length: total }, (_, i) => <span class:list={['progreso__raya', { 'progreso__raya--hecha': i < paso }]} />)}
+  </div>
+</div>

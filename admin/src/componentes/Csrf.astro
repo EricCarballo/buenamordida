@@ -1,0 +1,5 @@
+---
+// Campo oculto con el token CSRF de la sesión (o del login, antes de tener sesión).
+const token = Astro.locals.sesion?.csrf ?? Astro.locals.csrfLogin;
+---
+<input type="hidden" name="_csrf" value={token} />

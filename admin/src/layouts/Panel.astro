@@ -1,0 +1,49 @@
+---
+// Estructura del panel con sesión: barra con navegación en píldoras, contenido y zona de avisos.
+import Cabeza from '../componentes/Cabeza.astro';
+import Csrf from '../componentes/Csrf.astro';
+import Toast from '../componentes/Toast.astro';
+import { esOwner } from '../servidor/autorizacion';
+interface Props { titulo: string }
+const { titulo } = Astro.props;
+const sesion = Astro.locals.sesion;
+const ruta = Astro.url.pathname;
+const enlaces = [
+  { href: '/admin', texto: 'Inicio', visible: true },
+  { href: '/admin/bitacora', texto: 'Bitácora', visible: esOwner(sesion) },
+  { href: '/admin/cuenta', texto: 'Mi cuenta', visible: true },
+  { href: '/admin/styleguide', texto: 'Guía de estilo', visible: true },
+].filter((e) => e.visible);
+const actual = (href: string) => (href === '/admin' ? ruta === '/admin' : ruta.startsWith(href));
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <Cabeza titulo={titulo} />
+  </head>
+  <body>
+    <a class="saltar" href="#principal">Saltar al contenido</a>
+    <header class="barra">
+      <a class="barra__marca" href="/admin">
+        <img src="/marca/insignia-96.webp" width="96" height="96" alt="" />
+        <span class="barra__nombre">Buena Mordida<small>Panel administrativo</small></span>
+      </a>
+      <nav class="barra__nav" aria-label="Principal">
+        <ul>
+          {enlaces.map((e) => <li><a href={e.href} aria-current={actual(e.href) ? 'page' : undefined}>{e.texto}</a></li>)}
+        </ul>
+      </nav>
+      <form class="barra__salir" method="post" action="/admin/salir">
+        <Csrf />
+        <button type="submit" class="boton boton--fantasma boton--chico">Salir</button>
+      </form>
+    </header>
+    <main id="principal" class="principal" tabindex="-1">
+      <slot />
+    </main>
+    <Toast />
+    <script>
+      import '../lib/cliente';
+    </script>
+  </body>
+</html>
