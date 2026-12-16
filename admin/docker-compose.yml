@@ -1,0 +1,16 @@
+# Base de datos SOLO para desarrollo local (en producción es Neon). Puerto 15433 para no chocar
+# con otro Postgres. La contraseña es de desarrollo y no se usa en ningún otro lado.
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: bm-admin-db
+    environment:
+      POSTGRES_USER: bm
+      POSTGRES_PASSWORD: bm_dev_local
+      POSTGRES_DB: bm_admin
+    ports:
+      - "127.0.0.1:15433:5432"
+    volumes:
+      - bm-admin-datos:/var/lib/postgresql/data
+volumes:
+  bm-admin-datos:
