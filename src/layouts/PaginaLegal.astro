@@ -1,0 +1,97 @@
+---
+// Plantilla de las páginas legales: un solo h1, fecha de actualización visible, índice con
+// enlaces a cada sección (h2) y el cuerpo con lectura cómoda. Avisa en la consola si quedan
+// marcadores [ ] sin llenar en datos/legal.ts.
+import PlantillaBase from './PlantillaBase.astro';
+import PieSimple from '../componentes/layout/PieSimple.astro';
+import { legal, marcadoresPendientes } from '../datos/legal';
+
+interface Props {
+  titulo: string;
+  descripcion: string;
+  secciones: { id: string; titulo: string }[];
+}
+const { titulo, descripcion, secciones } = Astro.props;
+
+const pendientes = marcadoresPendientes();
+if (pendientes.length) console.warn(`[legal] ${Astro.url.pathname}: faltan ${pendientes.join(', ')}`);
+const fechaEsMarcador = legal.fechaActualizacion.startsWith('[');
+---
+<PlantillaBase titulo={`${titulo} · Buena Mordida`} descripcion={descripcion} conCarga={false}>
+  <article class="legal contenedor">
+    <header class="legal__cabeza">
+      <p class="etiqueta">Información legal</p>
+      <h1 class="titulo legal__titulo">{titulo}</h1>
+      <p class="legal__fecha">
+        Última actualización:
+        {fechaEsMarcador ? legal.fechaActualizacion : <time datetime={legal.fechaActualizacion}>{legal.fechaActualizacion}</time>}
+      </p>
+    </header>
+
+    <nav class="legal__indice" aria-labelledby="indice-titulo">
+      <h2 id="indice-titulo" class="legal__indice-titulo">Contenido</h2>
+      <ol>
+        {secciones.map((s) => <li><a href={`#${s.id}`}>{s.titulo}</a></li>)}
+      </ol>
+    </nav>
+
+    <div class="legal__cuerpo">
+      <slot />
+    </div>
+  </article>
+  <PieSimple slot="pie" />
+</PlantillaBase>
+
+<style>
+  .legal { display: grid; gap: 2.5rem; padding-top: clamp(7rem, 12vw, 9rem); padding-bottom: clamp(4rem, 8vw, 6rem); }
+  /* Palabras muy largas (direcciones, marcadores sin llenar) se parten antes de ensanchar la página. */
+  .legal > * { min-width: 0; overflow-wrap: break-word; }
+  .legal__cabeza { display: grid; gap: 1rem; }
+  .legal__cabeza > * { margin: 0; }
+  .legal__titulo { font-size: clamp(3.25rem, 9vw, 6.5rem); max-width: 14ch; }
+  .legal__fecha { font: 600 0.9375rem/1.4 var(--font-texto); color: var(--color-apagado); }
+
+  .legal__indice { padding: 1.25rem 1.5rem; border-radius: 1.375rem; background: #fff; box-shadow: 0 0 0 1px rgb(25 25 26 / 0.08); max-width: 44rem; }
+  .legal__indice-titulo { margin: 0 0 0.5rem; font: 700 1rem/1.3 var(--font-texto); }
+  .legal__indice ol { margin: 0; padding-left: 1.25rem; columns: 1; }
+  @media (min-width: 48rem) { .legal__indice ol { columns: 2; column-gap: 2.5rem; } }
+  .legal__indice li { break-inside: avoid; }
+  .legal__indice a { display: inline-flex; align-items: center; min-height: 2.75rem; color: inherit; font: 500 0.9375rem/1.3 var(--font-texto); text-underline-offset: 0.2em; }
+
+  /* Cuerpo: columna de lectura de unas 70 letras. */
+  /* min-width: 0 para que la tabla ancha se desplace dentro de su caja y no ensanche la página. */
+  .legal__cuerpo { min-width: 0; max-width: 44rem; font: 400 1.0625rem/1.65 var(--font-texto); }
+  .legal__cuerpo :global(h2) { margin: 3rem 0 1rem; font-family: var(--font-display); font-stretch: 75%; font-weight: 800; font-size: clamp(2rem, 5vw, 2.75rem); line-height: 0.95; text-transform: uppercase; scroll-margin-top: 6rem; }
+  .legal__cuerpo :global(h2:first-child) { margin-top: 0; }
+  .legal__cuerpo :global(h3) { margin: 2rem 0 0.5rem; font: 700 1.1875rem/1.3 var(--font-texto); }
+  .legal__cuerpo :global(p),
+  .legal__cuerpo :global(ul),
+  .legal__cuerpo :global(ol) { margin: 0 0 1rem; }
+  .legal__cuerpo :global(ul),
+  .legal__cuerpo :global(ol) { padding-left: 1.25rem; }
+  .legal__cuerpo :global(li) { margin-bottom: 0.5rem; }
+  .legal__cuerpo :global(a) { color: inherit; text-decoration: underline; text-underline-offset: 0.2em; }
+  .legal__cuerpo :global(strong) { font-weight: 700; }
+  .legal__cuerpo :global(.enlace-boton) {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+  }
+  .legal__cuerpo :global(.nota) { padding: 1rem 1.25rem; border-radius: 1rem; background: var(--color-arena); }
+
+  /* Tablas: con su propio desplazamiento horizontal en celular, alcanzable con el teclado. */
+  .legal__cuerpo :global(.tabla) { margin: 0 0 1.5rem; overflow-x: auto; border-radius: 1rem; box-shadow: 0 0 0 1px rgb(25 25 26 / 0.12); }
+  .legal__cuerpo :global(table) { width: 100%; min-width: 40rem; border-collapse: collapse; background: #fff; font-size: 0.9375rem; line-height: 1.45; }
+  .legal__cuerpo :global(caption) { padding: 0.875rem 1rem; text-align: left; font-weight: 700; background: var(--color-arena); }
+  .legal__cuerpo :global(th),
+  .legal__cuerpo :global(td) { padding: 0.75rem 1rem; text-align: left; vertical-align: top; border-top: 1px solid rgb(25 25 26 / 0.12); }
+  .legal__cuerpo :global(th) { font-weight: 700; }
+  .legal__cuerpo :global(th span) { font-weight: 500; color: var(--color-apagado); }
+  .legal__cuerpo :global(code) { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 0.9em; }
+</style>

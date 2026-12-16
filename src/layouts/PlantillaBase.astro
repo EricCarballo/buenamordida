@@ -4,6 +4,7 @@ import Seo from '../componentes/seo/Seo.astro';
 import DatosEstructurados from '../componentes/seo/DatosEstructurados.astro';
 import Carga from '../componentes/layout/Carga.astro';
 import Cabecera from '../componentes/layout/Cabecera.astro';
+import Consentimiento from '../componentes/layout/Consentimiento.astro';
 import fuenteTitulos from '@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wdth-normal.woff2?url';
 
 interface Props { titulo: string; descripcion: string; conCarga?: boolean }
@@ -25,11 +26,14 @@ const { titulo, descripcion, conCarga = true } = Astro.props;
         var quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (quieto) d.classList.add('quieto');
         else if (d.dataset.conCarga !== 'no') d.classList.add('cargando');
+        // "Pausar movimiento" (animaciones/movimiento.ts) se respeta desde el primer cuadro.
+        try { if (localStorage.getItem('bm_movimiento') === 'pausado') d.dataset.movimiento = 'pausado'; } catch (e) {}
       })();
     </script>
   </head>
   <body>
     <a class="saltar" href="#contenido">Saltar al contenido</a>
+    <Consentimiento />
     {conCarga && <Carga />}
     <Cabecera />
     <main id="contenido">
@@ -37,7 +41,9 @@ const { titulo, descripcion, conCarga = true } = Astro.props;
     </main>
     <slot name="pie" />
     <script>
+      import { iniciarConsentimiento } from '../privacidad/consentimiento';
       import '../animaciones/iniciar';
+      iniciarConsentimiento();
     </script>
   </body>
 </html>

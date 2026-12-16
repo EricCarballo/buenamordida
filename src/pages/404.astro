@@ -1,6 +1,7 @@
 ---
 import PlantillaBase from '../layouts/PlantillaBase.astro';
 import Boton from '../componentes/ui/Boton.astro';
+import PieSimple from '../componentes/layout/PieSimple.astro';
 ---
 <PlantillaBase titulo="Página no encontrada · Buena Mordida" descripcion="Esta página no existe. Regresa al inicio de Buena Mordida." conCarga={false}>
   <section class="no-encontrada contenedor">
@@ -8,6 +9,7 @@ import Boton from '../componentes/ui/Boton.astro';
     <p>La página que buscas no existe.</p>
     <Boton href="/">Ir al inicio</Boton>
   </section>
+  <PieSimple slot="pie" />
 </PlantillaBase>
 
 <style>

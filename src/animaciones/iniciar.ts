@@ -12,10 +12,14 @@ import { iniciarCabecera, iniciarFondoCabecera } from './cabecera';
 import { iniciarCierre } from './cierre';
 import { iniciarVideosDiferidos } from './videos';
 import { iniciarOpiniones } from './opiniones';
+import { iniciarBotonesMovimiento } from './movimiento';
 
 function iniciar(): void {
+  iniciarBotonesMovimiento();
   iniciarVideosDiferidos();
   iniciarFondoCabecera();
+  // El aviso de cookies cambia el alto de la página al aparecer o irse (privacidad/consentimiento.ts).
+  document.addEventListener('bm:diseno', () => ScrollTrigger.refresh());
   // La galería se arrastra y las reseñas se pausan fuera de pantalla: van también con movimiento reducido.
   iniciarGaleria();
   iniciarOpiniones();
@@ -42,6 +46,12 @@ function iniciar(): void {
     entrarPortada();
   };
   document.addEventListener('bm:revelar', revelar, { once: true });
+
+  // Con el panel "Configurar cookies" abierto, la página de atrás no se desplaza.
+  document.addEventListener('bm:dialogo', (e) => {
+    if ((e as CustomEvent<{ abierto: boolean }>).detail.abierto) lenis.stop();
+    else lenis.start();
+  });
 
   lenis.stop();
   correrCarga().then(() => {

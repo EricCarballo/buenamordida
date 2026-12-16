@@ -1,0 +1,180 @@
+---
+// Aviso de Privacidad Integral (México, LFPDPPP publicada en el DOF el 20-03-2025).
+// Los datos del responsable y los marcadores están en datos/legal.ts. Texto base: revisar con un abogado.
+import PaginaLegal from '../layouts/PaginaLegal.astro';
+import { legal } from '../datos/legal';
+import { negocio } from '../datos/negocio';
+
+const sitio = Astro.site?.href.replace(/\/$/, '') ?? '';
+const secciones = [
+  { id: 'responsable', titulo: 'Quién es responsable de tus datos' },
+  { id: 'datos', titulo: 'Datos personales que recabamos' },
+  { id: 'sensibles', titulo: 'Datos personales sensibles' },
+  { id: 'finalidades', titulo: 'Para qué usamos tus datos' },
+  { id: 'remisiones', titulo: 'Con quién compartimos tus datos' },
+  { id: 'arco', titulo: 'Tus derechos ARCO y cómo revocar tu consentimiento' },
+  { id: 'limitar', titulo: 'Cómo limitar el uso de tus datos' },
+  { id: 'cookies', titulo: 'Cookies y tecnologías de rastreo' },
+  { id: 'cambios', titulo: 'Cambios a este aviso' },
+];
+---
+<PaginaLegal
+  titulo="Aviso de privacidad"
+  descripcion="Qué datos personales recaba Buena Mordida, para qué los usa, con quién los comparte y cómo ejercer tus derechos ARCO."
+  secciones={secciones}
+>
+  <p>
+    En {negocio.nombre} cuidamos tus datos personales. Este aviso explica qué datos recabamos, para qué
+    los usamos, con quién los compartimos y cómo puedes ejercer tus derechos, conforme a la Ley Federal de
+    Protección de Datos Personales en Posesión de los Particulares, publicada en el Diario Oficial de la
+    Federación el 20 de marzo de 2025.
+  </p>
+
+  <h2 id="responsable">Quién es responsable de tus datos</h2>
+  <p>
+    <strong>{legal.responsable}</strong>, con nombre comercial {negocio.nombre}, RFC {legal.rfc}, con domicilio en
+    {legal.domicilio}, es responsable del uso y la protección de tus datos personales.
+  </p>
+  <ul>
+    <li>Correo para temas de privacidad: {legal.emailPrivacidad}</li>
+    <li>Teléfono y WhatsApp: {legal.telefono}</li>
+    <li>Sitio web: {sitio}</li>
+  </ul>
+
+  <h2 id="datos">Datos personales que recabamos</h2>
+  <h3>Cuando nos pides una cotización o contratas el servicio</h3>
+  <p>
+    Este sitio no tiene formularios. Si nos escribes por WhatsApp o nos llamas, nos das directamente estos
+    datos: {legal.datosContacto}.
+  </p>
+  <h3>Cuando navegas en este sitio</h3>
+  <ul>
+    <li>
+      <strong>Registros técnicos del servidor (siempre).</strong> Nuestro proveedor de alojamiento registra de
+      forma automática la dirección IP, la fecha y hora, la página solicitada, el navegador y el sistema
+      operativo, para entregarte la página y protegerla de abusos.
+    </li>
+    <li>
+      <strong>Google Analytics (solo si lo aceptas).</strong> Identificadores en línea aleatorios guardados en
+      cookies (<code>_ga</code> y <code>_ga_&lt;ID&gt;</code>); tipo de dispositivo, sistema operativo, navegador,
+      idioma y tamaño de pantalla; páginas visitadas, tiempo en ellas, sitio del que llegas y botones que usas
+      (por ejemplo, “Agendar por WhatsApp”); y tu ubicación aproximada (país, estado y ciudad), que Google
+      calcula a partir de tu dirección IP. Google Analytics 4 no registra ni guarda la dirección IP completa.
+      No usamos estos datos para saber tu nombre ni para mostrarte publicidad.
+    </li>
+  </ul>
+
+  <h2 id="sensibles">Datos personales sensibles</h2>
+  <p>
+    No te pedimos datos sensibles, como información de salud, origen étnico, creencias religiosas, opiniones
+    políticas o preferencia sexual. Te pedimos no compartírnoslos. Si tienes dudas sobre los ingredientes por
+    alguna alergia, pregúntanos qué lleva cada producto y te lo diremos.
+  </p>
+
+  <h2 id="finalidades">Para qué usamos tus datos</h2>
+  <h3>Finalidades primarias (necesarias para darte el servicio)</h3>
+  <ul>
+    {legal.finalidadesPrimarias.map((f) => <li>{f}</li>)}
+  </ul>
+  <h3>Finalidades secundarias (opcionales)</h3>
+  <ul>
+    {legal.finalidadesSecundarias.map((f) => <li>{f}</li>)}
+  </ul>
+  <p>
+    <strong>Cómo negarte a las finalidades secundarias.</strong> Para la analítica, elige “Rechazar todas” en el
+    aviso de cookies o apágala cuando quieras en
+    <button type="button" class="enlace-boton" data-abrir-consentimiento>Configurar cookies</button>. Para las
+    demás, escríbenos a {legal.emailPrivacidad} con el asunto “Finalidades secundarias”. Negarte no afecta el
+    servicio que contrates con nosotros.
+  </p>
+
+  <h2 id="remisiones">Con quién compartimos tus datos</h2>
+  <p>
+    Compartimos datos con proveedores que los tratan solo por nuestra cuenta y siguiendo nuestras
+    instrucciones (encargados). A esta comunicación la ley la llama remisión, y algunos de estos proveedores
+    están fuera de México:
+  </p>
+  <ul>
+    <li>
+      <strong>Google LLC (Estados Unidos)</strong>, como encargado del servicio Google Analytics, solo si aceptas
+      las cookies analíticas. Recibe los datos de navegación descritos arriba, lo que implica una transferencia
+      internacional de datos a Estados Unidos.
+    </li>
+    <li>
+      <strong>Vercel Inc. (Estados Unidos)</strong>, como encargado del alojamiento del sitio. Procesa los registros
+      técnicos del servidor.
+    </li>
+    <li>{legal.proveedoresTerceros}</li>
+  </ul>
+  <p>
+    Si nos escribes por WhatsApp, la conversación pasa por un servicio de WhatsApp LLC (Meta), que trata tus
+    datos conforme a su propio aviso de privacidad.
+  </p>
+  <p>
+    No vendemos tus datos ni los transferimos a terceros para sus propios fines. Solo los entregaríamos sin tu
+    consentimiento en los casos que permite la ley; por ejemplo, cuando una autoridad competente los requiera.
+  </p>
+
+  <h2 id="arco">Tus derechos ARCO y cómo revocar tu consentimiento</h2>
+  <p>
+    Tienes derecho a conocer qué datos tenemos de ti y cómo los usamos (<strong>Acceso</strong>), a corregirlos si
+    están mal o incompletos (<strong>Rectificación</strong>), a pedir que los eliminemos (<strong>Cancelación</strong>)
+    y a oponerte a que los usemos para ciertos fines (<strong>Oposición</strong>). También puedes revocar el
+    consentimiento que nos diste.
+  </p>
+  <h3>Cómo presentar tu solicitud</h3>
+  <p>Escríbenos a {legal.emailPrivacidad} con el asunto “Solicitud ARCO”. Ejercer estos derechos es gratuito.</p>
+  <h3>Qué debe incluir tu solicitud</h3>
+  <ul>
+    <li>Tu nombre y un correo u otro medio para enviarte la respuesta.</li>
+    <li>
+      Una identificación oficial (por ejemplo, credencial para votar o pasaporte). Si lo haces por medio de un
+      representante, también su identificación y el documento que acredite la representación.
+    </li>
+    <li>Qué derecho quieres ejercer y sobre qué datos, explicado de forma clara.</li>
+    <li>Cualquier dato que nos ayude a encontrarlos, como la fecha de tu evento o el número desde el que nos escribiste.</li>
+    <li>Si pides una rectificación, las correcciones y, en su caso, los documentos que las respalden.</li>
+  </ul>
+  <h3>Plazos de respuesta</h3>
+  <p>
+    Te responderemos en un plazo máximo de 20 días contados desde que recibamos tu solicitud. Si procede, la
+    haremos efectiva dentro de los 15 días siguientes a la respuesta.
+  </p>
+  <h3>Revocar tu consentimiento</h3>
+  <p>
+    Puedes revocarlo por el mismo correo. Para la analítica no necesitas escribirnos: basta con apagarla en
+    <button type="button" class="enlace-boton" data-abrir-consentimiento>Configurar cookies</button>. La
+    revocación no tiene efectos hacia atrás, y es posible que debamos conservar algunos datos cuando una ley
+    nos obligue a hacerlo.
+  </p>
+  <h3>Si no estás de acuerdo con nuestra respuesta</h3>
+  <p>
+    Puedes iniciar el procedimiento de protección de derechos ante la Secretaría Anticorrupción y Buen
+    Gobierno, la autoridad encargada de vigilar el cumplimiento de esta ley.
+  </p>
+
+  <h2 id="limitar">Cómo limitar el uso de tus datos</h2>
+  <ul>
+    <li>Escríbenos a {legal.emailPrivacidad} y dinos qué uso quieres limitar.</li>
+    <li>Apaga las cookies analíticas en <button type="button" class="enlace-boton" data-abrir-consentimiento>Configurar cookies</button> o bloquéalas desde tu navegador.</li>
+    <li>
+      Si no quieres recibir llamadas ni mensajes publicitarios de empresas, puedes inscribirte en el Registro
+      Público para Evitar Publicidad (REPEP) de la Procuraduría Federal del Consumidor.
+    </li>
+  </ul>
+
+  <h2 id="cookies">Cookies y tecnologías de rastreo</h2>
+  <p>
+    Usamos almacenamiento local del navegador, que es necesario para recordar tu elección de cookies, y solo
+    con tu permiso cookies analíticas de Google Analytics. No usamos cookies de publicidad. Los nombres, la
+    duración y cómo borrarlas están en la <a href="/politica-de-cookies">Política de cookies</a>.
+  </p>
+
+  <h2 id="cambios">Cambios a este aviso</h2>
+  <p>
+    Podemos actualizar este aviso por cambios en la ley, en nuestros servicios o en las herramientas del
+    sitio. Publicaremos la versión vigente en esta misma página, con su fecha de última actualización al
+    inicio. Si el cambio afecta las cookies analíticas, te volveremos a pedir tu consentimiento en el aviso de
+    cookies.
+  </p>
+</PaginaLegal>

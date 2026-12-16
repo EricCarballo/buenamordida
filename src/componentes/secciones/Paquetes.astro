@@ -15,7 +15,7 @@ import { enlaceWhatsApp } from '../../datos/negocio';
         <p class="paquete__dato">{p.invitados}</p>
         <p class="paquete__dato paquete__dato--ultimo">{p.incluye}</p>
         <a class="paquete__boton" href={enlaceWhatsApp(`Hola Buena Mordida, me interesa el ${p.nombre} para mi evento.`)} target="_blank" rel="noopener">
-          Quiero este paquete<span class="sr-only">: {p.nombre}</span>
+          Quiero este paquete<span class="sr-only">: {p.nombre} (se abre en una pestaña nueva)</span>
         </a>
       </li>
     ))}

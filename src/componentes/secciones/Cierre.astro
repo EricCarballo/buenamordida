@@ -1,6 +1,8 @@
 ---
 // Footer amarillo de color pleno: la acción final (WhatsApp), datos de contacto y el nombre gigante.
 import Boton from '../ui/Boton.astro';
+import EnlacesLegales from '../layout/EnlacesLegales.astro';
+import AvisoSimplificado from '../legal/AvisoSimplificado.astro';
 import { negocio, enlaceWhatsApp } from '../../datos/negocio';
 const anio = new Date().getFullYear();
 ---
@@ -13,15 +15,16 @@ const anio = new Date().getFullYear();
       <h2 class="titulo cierre__titulo">¿Ya sabes dónde va la barra?</h2>
       <p class="cierre__texto">Escríbenos por WhatsApp con la fecha y el tipo de evento.</p>
       <Boton href={enlaceWhatsApp()} externo class="cierre__boton">Agendar por WhatsApp</Boton>
+      <AvisoSimplificado class="cierre__aviso" />
     </div>
     <div class="cierre__datos">
       <div>
         <p class="cierre__rotulo">WhatsApp</p>
-        <a href={enlaceWhatsApp()} target="_blank" rel="noopener">{negocio.telefono}</a>
+        <a href={enlaceWhatsApp()} target="_blank" rel="noopener">{negocio.telefono}<span class="sr-only"> (se abre en una pestaña nueva)</span></a>
       </div>
       <div>
         <p class="cierre__rotulo">Instagram</p>
-        <a href={negocio.instagram} target="_blank" rel="noopener">{negocio.instagramUsuario}</a>
+        <a href={negocio.instagram} target="_blank" rel="noopener">{negocio.instagramUsuario}<span class="sr-only"> (se abre en una pestaña nueva)</span></a>
       </div>
       <div>
         <p class="cierre__rotulo">Dónde</p>
@@ -33,8 +36,9 @@ const anio = new Date().getFullYear();
       </nav>
     </div>
   </div>
-  <div class="contenedor">
+  <div class="contenedor" data-cierre-pie>
     <div class="cierre__pie">
+      <EnlacesLegales class="cierre__legales" />
       <p class="cierre__derechos">© {anio} {negocio.nombre}. Hecho con antojo en {negocio.ciudad}.</p>
       <!-- Crédito del desarrollador: discreto, en la misma línea pequeña del ©. -->
       <p class="cierre__credito">¿Quieres una página como esta, un software u otro proyecto? <a href="mailto:ericjasiel.11@gmail.com?subject=Quiero%20un%20proyecto%20como%20Buena%20Mordida">Eric Carballo · ericjasiel.11@gmail.com</a></p>
@@ -57,7 +61,7 @@ const anio = new Date().getFullYear();
   .cierre__datos p { margin: 0; }
   /* 44 px de alto para tocarlos fácil en celular; el texto queda centrado en esa área. */
   .cierre__datos a { color: inherit; text-underline-offset: 0.2em; display: flex; align-items: center; width: fit-content; min-width: 2.75rem; min-height: 2.75rem; }
-  .cierre__datos nav a { margin-block: -0.35rem; }
+  /* Sin margen negativo: las áreas de 44 px no se enciman entre sí (WCAG 2.5.8). */
   .cierre__rotulo { margin-bottom: 0 !important; font-weight: 700; }
   @media (min-width: 64rem) {
     .cierre__rejilla { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 1.25rem; }
@@ -65,6 +69,8 @@ const anio = new Date().getFullYear();
     .cierre__datos { grid-column: 8 / span 5; }
   }
   .cierre__pie { position: relative; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.25rem 2rem; margin: clamp(3.5rem, 7vw, 5.5rem) 0 0.5rem; }
+  .cierre__pie :global(.cierre__legales) { flex-basis: 100%; margin-bottom: 0.5rem; }
+  .cierre__accion :global(.cierre__aviso) { margin-top: 1rem; }
   .cierre__derechos { margin: 0; font: 600 0.8125rem/1.4 var(--font-texto); }
   .cierre__credito { margin: 0; font: 500 0.75rem/1.4 var(--font-texto); color: rgb(22 22 22 / 0.72); }
   .cierre__credito a { white-space: nowrap; color: inherit; text-decoration: underline; text-decoration-color: rgb(22 22 22 / 0.3); text-underline-offset: 0.2em; transition: color 0.2s ease, text-decoration-color 0.2s ease; }

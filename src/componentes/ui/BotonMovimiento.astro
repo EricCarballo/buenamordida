@@ -1,0 +1,42 @@
+---
+// Botón para pausar o reanudar todo lo que se mueve solo (animaciones/movimiento.ts). Su texto
+// dice la acción que hará. Con "reducir movimiento" del sistema no hace falta y no se muestra.
+interface Props { class?: string }
+const { class: clase = '' } = Astro.props;
+---
+<button type="button" class:list={['movimiento', clase]} data-movimiento-boton data-estado="activo">
+  <span class="movimiento__icono" aria-hidden="true"></span>
+  <span data-texto>Pausar movimiento</span>
+</button>
+
+<style>
+  .movimiento {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 2.75rem;
+    padding: 0 1.125rem 0 0.875rem;
+    border: 1.5px solid var(--color-tinta);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-tinta);
+    font: 600 0.875rem/1 var(--font-texto);
+    cursor: pointer;
+    transition: transform 0.25s var(--ease-suave), background-color 0.2s ease;
+  }
+  @media (hover: hover) { .movimiento:hover { transform: translateY(-2px); background: #fff; } }
+  .movimiento:active { transform: scale(0.97); }
+  /* Pausa: dos barras. Reanudar: triángulo. */
+  .movimiento__icono { position: relative; width: 0.75rem; height: 0.875rem; }
+  .movimiento[data-estado='activo'] .movimiento__icono {
+    border-inline: 0.25rem solid currentColor;
+  }
+  .movimiento[data-estado='pausado'] .movimiento__icono {
+    width: 0;
+    height: 0;
+    border-block: 0.4375rem solid transparent;
+    border-left: 0.75rem solid currentColor;
+  }
+  :global(html:not(.js)) .movimiento { display: none; }
+  @media (prefers-reduced-motion: reduce) { .movimiento { display: none; } }
+</style>

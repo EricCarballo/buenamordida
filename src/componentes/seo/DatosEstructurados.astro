@@ -25,7 +25,8 @@ const negocioLd = {
 };
 
 const listas = preguntas.filter((p) => !esPendiente(p.respuesta));
-const faqLd = listas.length
+// Las preguntas frecuentes solo se ven en la portada: el dato estructurado va solo ahí.
+const faqLd = listas.length && Astro.url.pathname === '/'
   ? {
       '@context': 'https://schema.org',
       '@type': 'FAQPage',

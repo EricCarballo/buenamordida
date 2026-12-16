@@ -4,6 +4,7 @@
 // original: la fila avanza sola, se arrastra con inercia, hace loop sin costuras y se mueve con
 // las flechas del teclado. Con "reducir movimiento" no se anima y queda una fila deslizable normal.
 import { gsap, Draggable, movimientoReducido } from './gsap';
+import { movimientoPausado } from './movimiento';
 
 const AJUSTES = {
   speed: 1,
@@ -99,7 +100,8 @@ export function iniciarGaleria(): void {
 
     const update = (): void => {
       if (!isDragging) {
-        x -= speed;
+        // Con "Pausar movimiento" deja de avanzar sola, pero se sigue arrastrando con inercia.
+        if (!movimientoPausado()) x -= speed;
         x += throwVelocity;
         throwVelocity *= throwFriction;
         if (Math.abs(throwVelocity) < 0.01) throwVelocity = 0;
