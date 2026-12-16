@@ -1,0 +1,8 @@
+---
+// Cloudflare Turnstile en modo gestionado (el modo se elige al crear el widget en Cloudflare).
+import { entorno } from '../servidor/entorno';
+const llave = entorno().turnstileSiteKey;
+---
+<div class="cf-turnstile" data-sitekey={llave} data-language="es" data-theme="light" data-size="flexible" data-appearance="always"></div>
+<noscript><p class="alerta alerta--info">Activa JavaScript para completar la verificación de seguridad.</p></noscript>
+<script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>

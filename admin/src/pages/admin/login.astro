@@ -1,0 +1,50 @@
+---
+// Paso 1 de 2: usuario y contraseña (+ Turnstile). No existe registro: las cuentas se crean por CLI.
+import Acceso from '../../layouts/Acceso.astro';
+import Campo from '../../componentes/Campo.astro';
+import Csrf from '../../componentes/Csrf.astro';
+import Alerta from '../../componentes/Alerta.astro';
+import Progreso from '../../componentes/Progreso.astro';
+import Turnstile from '../../componentes/Turnstile.astro';
+import { pasoContrasena } from '../../servidor/acceso';
+import { completarTiempo } from '../../servidor/cripto';
+import { ponerCookie } from '../../servidor/sesiones';
+
+let error: string | null = null;
+let nombre = '';
+if (Astro.request.method === 'POST') {
+  const inicio = performance.now();
+  const r = await pasoContrasena(await Astro.request.formData(), { ip: Astro.locals.ip, userAgent: Astro.locals.userAgent });
+  // Mismo tiempo de respuesta exista o no la cuenta, sea o no correcta la contraseña.
+  await completarTiempo(inicio, 900);
+  if (r.ok) {
+    ponerCookie(Astro.cookies, r.token, r.expiraEn);
+    return Astro.redirect('/admin/login/verificar', 303);
+  }
+  error = r.mensaje;
+  nombre = r.nombre;
+  Astro.response.status = r.estado;
+}
+const vencida = Astro.url.searchParams.has('vencida');
+const salio = Astro.url.searchParams.has('salio');
+---
+<Acceso titulo="Entrar">
+  <Progreso paso={1} total={2} nombre="tu contraseña" />
+  <div class="pila">
+    <h1 class="titulo titulo--lg">Hola de nuevo</h1>
+    <p class="subtitulo">Entra para administrar la página de Buena Mordida.</p>
+  </div>
+  {error && <Alerta tipo="error">{error}</Alerta>}
+  {!error && vencida && <Alerta tipo="info">Tu sesión terminó. Vuelve a entrar.</Alerta>}
+  {!error && salio && <Alerta tipo="exito" enfocar={false}>Cerraste sesión. ¡Hasta pronto!</Alerta>}
+  <form method="post" class="pila" data-un-envio novalidate>
+    <Csrf />
+    <Campo id="usuario" etiqueta="Usuario" valor={nombre} requerido autocompletar="username" maximo={32} extra={{ autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false' }} />
+    <Campo id="contrasena" etiqueta="Contraseña" tipo="password" requerido autocompletar="current-password" maximo={256} mostrarOcultar />
+    <Turnstile />
+    <div class="acciones acciones--llenas">
+      <button type="submit" class="boton boton--acento">Entrar</button>
+    </div>
+  </form>
+  <p class="acceso__nota">¿Olvidaste tu contraseña o perdiste tu teléfono? El dueño del panel la restablece desde la consola del servidor.</p>
+</Acceso>

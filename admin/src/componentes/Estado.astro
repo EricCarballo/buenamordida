@@ -1,0 +1,12 @@
+---
+// Estado vacío, de error o de éxito con la mascota.
+import Mascota from './Mascota.astro';
+interface Props { titulo: string; tipo?: 'vacio' | 'error' | 'exito'; nivel?: 'h1' | 'h2' | 'h3' }
+const { titulo, tipo = 'vacio', nivel = 'h2' } = Astro.props;
+const Titulo = nivel;
+---
+<div class:list={['estado', `estado--${tipo}`]}>
+  <Mascota class="estado__mascota" />
+  <Titulo class="titulo titulo--sm">{titulo}</Titulo>
+  <slot />
+</div>

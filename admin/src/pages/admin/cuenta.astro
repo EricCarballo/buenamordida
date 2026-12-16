@@ -1,0 +1,185 @@
+---
+// Mi cuenta: contraseña, verificación en dos pasos y sesiones activas.
+import Panel from '../../layouts/Panel.astro';
+import Campo from '../../componentes/Campo.astro';
+import Csrf from '../../componentes/Csrf.astro';
+import Alerta from '../../componentes/Alerta.astro';
+import { exigir } from '../../servidor/autorizacion';
+import { cerrarOtrasSesiones, revocarSesion, sesionesDe } from '../../servidor/sesiones';
+import { buscarPorId, cambiarContrasena, codigosRestantes, guardarPasoTotp, regenerarCodigos, secretoTotpDe } from '../../servidor/usuarios';
+import { verificarContrasena } from '../../servidor/cripto';
+import { problemaConContrasena } from '../../servidor/contrasenas';
+import { anotarIntento, revisarBloqueo } from '../../servidor/limites';
+import { registrar } from '../../servidor/bitacora';
+import { verificarTotp } from '../../servidor/totp';
+import { dispositivo, fechaHora, hace } from '../../lib/formato';
+
+const s = await exigir(Astro);
+if (s instanceof Response) return s;
+const quien = { usuarioId: s.usuario.id, nombre: s.usuario.nombre, ip: Astro.locals.ip, userAgent: Astro.locals.userAgent };
+
+const errores: Record<string, string> = {};
+let codigosNuevos: string[] | null = null;
+
+if (Astro.request.method === 'POST') {
+  const datos = await Astro.request.formData();
+  const accion = String(datos.get('accion') ?? '');
+
+  if (accion === 'contrasena') {
+    const actual = String(datos.get('actual') ?? '');
+    const nueva = String(datos.get('nueva') ?? '');
+    const repetida = String(datos.get('repetida') ?? '');
+    const usuario = await buscarPorId(s.usuario.id);
+    const bloqueo = await revisarBloqueo(Astro.locals.ip, s.usuario.nombre);
+    if (bloqueo.bloqueado) errores.actual = `Demasiados intentos. Espera ${bloqueo.minutos} min.`;
+    else if (!usuario || !(await verificarContrasena(usuario.hashContrasena, actual))) {
+      await anotarIntento(Astro.locals.ip, s.usuario.nombre, false);
+      errores.actual = 'La contraseña actual no es correcta.';
+    } else if (nueva !== repetida) errores.repetida = 'Las contraseñas nuevas no coinciden.';
+    else if (nueva === actual) errores.nueva = 'La nueva debe ser distinta de la actual.';
+    else {
+      const problema = await problemaConContrasena(nueva, s.usuario.nombre);
+      if (problema) errores.nueva = problema;
+      else {
+        await cambiarContrasena(s.usuario.id, nueva);
+        const cerradas = await cerrarOtrasSesiones(s.usuario.id, s.id);
+        await registrar({ accion: 'contrasena_cambiada', ...quien, detalle: { sesionesCerradas: cerradas } });
+        return Astro.redirect('/admin/cuenta?ok=contrasena', 303);
+      }
+    }
+    Astro.response.status = 400;
+  } else if (accion === 'revocar') {
+    const id = String(datos.get('sesion') ?? '');
+    if (id === s.idPublico) return Astro.redirect('/admin/cuenta', 303);
+    // Solo cierra sesiones de la MISMA cuenta (si el id es de otra persona, no pasa nada).
+    if (/^[0-9a-f-]{36}$/i.test(id) && (await revocarSesion(s.usuario.id, id))) {
+      await registrar({ accion: 'sesion_revocada', ...quien, detalle: { sesion: id } });
+    }
+    return Astro.redirect('/admin/cuenta?ok=sesion#sesiones', 303);
+  } else if (accion === 'revocar-todas') {
+    const n = await cerrarOtrasSesiones(s.usuario.id, s.id);
+    await registrar({ accion: 'sesion_revocada', ...quien, detalle: { todas: true, cerradas: n } });
+    return Astro.redirect('/admin/cuenta?ok=sesiones#sesiones', 303);
+  } else if (accion === 'codigos') {
+    const usuario = await buscarPorId(s.usuario.id);
+    const paso = usuario ? verificarTotp(secretoTotpDe(usuario), usuario.nombre, String(datos.get('codigo') ?? ''), usuario.totpUltimoPaso) : null;
+    if (!usuario || paso === null) {
+      await anotarIntento(Astro.locals.ip, s.usuario.nombre, false);
+      errores.codigo = 'Ese código no es válido o ya se usó. Espera el siguiente.';
+      Astro.response.status = 400;
+    } else {
+      await guardarPasoTotp(usuario.id, paso);
+      codigosNuevos = await regenerarCodigos(usuario.id);
+      await registrar({ accion: 'codigos_regenerados', ...quien });
+    }
+  }
+}
+
+const [sesiones, restantes] = await Promise.all([sesionesDe(s.usuario.id), codigosRestantes(s.usuario.id)]);
+const otras = sesiones.filter((x) => x.id !== s.id).length;
+const hayErrores = Object.keys(errores).length > 0;
+---
+<Panel titulo="Mi cuenta">
+  <div class="cabeza">
+    <h1 class="titulo titulo--lg">Mi cuenta</h1>
+    <p class="subtitulo">{s.usuario.nombre}</p>
+  </div>
+
+  {hayErrores && <Alerta tipo="error">Revisa {Object.keys(errores).length === 1 ? 'el campo marcado' : 'los campos marcados'}.</Alerta>}
+
+  <section class="seccion" aria-labelledby="contrasena">
+    <h2 id="contrasena" class="titulo titulo--sm">Contraseña</h2>
+    <form method="post" class="tarjeta pila" data-un-envio novalidate>
+      <Csrf />
+      <input type="hidden" name="accion" value="contrasena" />
+      <input type="text" name="usuario" value={s.usuario.nombre} autocomplete="username" hidden readonly />
+      <Campo id="actual" etiqueta="Contraseña actual" tipo="password" requerido autocompletar="current-password" maximo={256} mostrarOcultar error={errores.actual} />
+      <div class="rejilla rejilla--2">
+        <Campo id="nueva" etiqueta="Contraseña nueva" tipo="password" requerido autocompletar="new-password" minimo={12} maximo={256} mostrarOcultar ayuda="Mínimo 12 caracteres. Revisamos que no esté en filtraciones conocidas." error={errores.nueva} />
+        <Campo id="repetida" etiqueta="Repite la nueva" tipo="password" requerido autocompletar="new-password" maximo={256} mostrarOcultar error={errores.repetida} />
+      </div>
+      <p class="texto-sm apagado">Al cambiarla cerramos tus otras sesiones.</p>
+      <div class="acciones"><button type="submit" class="boton boton--acento">Cambiar contraseña</button></div>
+    </form>
+  </section>
+
+  <section class="seccion" aria-labelledby="dos-pasos" id="dos-pasos-seccion">
+    <h2 id="dos-pasos" class="titulo titulo--sm">Verificación en dos pasos</h2>
+    <div class="rejilla rejilla--2">
+      <div class="tarjeta pila">
+        <p><span class="insignia insignia--exito">Activa</span></p>
+        <p class="subtitulo">App de autenticación</p>
+        <p class="apagado">¿Cambiaste de teléfono? Configura la app de nuevo; el código anterior deja de servir.</p>
+        <div class="acciones"><a class="boton boton--suave" href="/admin/cuenta/2fa">Cambiar de teléfono</a></div>
+      </div>
+      <div class="tarjeta pila">
+        <p class="subtitulo">Códigos de recuperación</p>
+        <p class="apagado">Te quedan <strong>{restantes} de 10</strong>. Generar nuevos anula los anteriores.</p>
+        {codigosNuevos ? (
+          <div class="pila">
+            <Alerta tipo="exito" enfocar>Guarda estos códigos ahora: no se vuelven a mostrar.</Alerta>
+            <ol class="lista-codigos" aria-label="Códigos de recuperación nuevos">{codigosNuevos.map((c) => <li>{c}</li>)}</ol>
+          </div>
+        ) : (
+          <form method="post" class="pila" data-un-envio novalidate>
+            <Csrf />
+            <input type="hidden" name="accion" value="codigos" />
+            <Campo id="codigo" etiqueta="Código de tu app para confirmar" clase="campo--codigo" requerido autocompletar="one-time-code" modoTeclado="numeric" maximo={6} error={errores.codigo} />
+            <div class="acciones"><button type="submit" class="boton boton--suave">Generar códigos nuevos</button></div>
+          </form>
+        )}
+      </div>
+    </div>
+  </section>
+
+  <section class="seccion" aria-labelledby="sesiones" id="sesiones-seccion">
+    <h2 id="sesiones" class="titulo titulo--sm">Sesiones activas</h2>
+    <div class="tabla-marco" tabindex="0" role="region" aria-labelledby="sesiones-tabla">
+      <table class="tabla">
+        <caption id="sesiones-tabla" class="sr-only">Tabla de sesiones abiertas con tu cuenta</caption>
+        <thead>
+          <tr><th scope="col">Dispositivo</th><th scope="col">IP</th><th scope="col">Inicio</th><th scope="col">Última actividad</th><th scope="col"><span class="sr-only">Acción</span></th></tr>
+        </thead>
+        <tbody>
+          {sesiones.map((x) => (
+            <tr>
+              <th scope="row">{dispositivo(x.userAgent)} {x.id === s.id && <span class="insignia insignia--tinta">Esta sesión</span>}</th>
+              <td>{x.ip}</td>
+              <td>{fechaHora(x.creada)}</td>
+              <td>{hace(x.ultimaActividad)}</td>
+              <td>
+                {x.id !== s.id && (
+                  <form method="post">
+                    <Csrf />
+                    <input type="hidden" name="accion" value="revocar" />
+                    <input type="hidden" name="sesion" value={x.idPublico} />
+                    <button type="submit" class="boton boton--fantasma boton--chico">Cerrar<span class="sr-only"> la sesión de {dispositivo(x.userAgent)} iniciada {fechaHora(x.creada)}</span></button>
+                  </form>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    {otras > 0 && (
+      <form method="post" class="acciones">
+        <Csrf />
+        <input type="hidden" name="accion" value="revocar-todas" />
+        <button type="submit" class="boton boton--peligro" data-abrir="confirmar-cerrar">{otras === 1 ? "Cerrar la otra sesión" : `Cerrar las otras ${otras} sesiones`}</button>
+      </form>
+    )}
+    <dialog id="confirmar-cerrar" class="dialogo" aria-labelledby="confirmar-titulo">
+      <form method="post" class="pila">
+        <Csrf />
+        <input type="hidden" name="accion" value="revocar-todas" />
+        <h3 id="confirmar-titulo" class="titulo titulo--sm">¿Cerrar las otras sesiones?</h3>
+        <p>Quien esté usando tu cuenta en otro dispositivo tendrá que volver a entrar.</p>
+        <div class="acciones">
+          <button type="submit" class="boton boton--peligro">Sí, cerrarlas</button>
+          <button type="button" class="boton boton--fantasma" data-cerrar autofocus>Cancelar</button>
+        </div>
+      </form>
+    </dialog>
+  </section>
+</Panel>
