@@ -18,6 +18,8 @@ export const usuarios = pgTable('usuarios', {
   activo: boolean('activo').notNull().default(true),
   creado: timestamp('creado', { withTimezone: true }).notNull().defaultNow(),
   contrasenaCambiada: timestamp('contrasena_cambiada', { withTimezone: true }).notNull().defaultNow(),
+  /** Cuenta creada (o restablecida) con una contraseña temporal: al entrar debe elegir una propia. */
+  debeCambiarContrasena: boolean('debe_cambiar_contrasena').notNull().default(false),
   ultimoAcceso: timestamp('ultimo_acceso', { withTimezone: true }),
   ultimoAccesoIp: text('ultimo_acceso_ip'),
 }, (t) => [check('usuarios_rol_valido', sql`${t.rol} in ('owner', 'editor')`)]);

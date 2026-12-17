@@ -1,0 +1,58 @@
+---
+// Contraseña temporal: después de entrar (contraseña + 2FA) la persona elige una propia antes de usar el
+// panel. El middleware manda aquí cualquier otra ruta mientras la cuenta tenga la marca.
+import Acceso from '../../layouts/Acceso.astro';
+import Campo from '../../componentes/Campo.astro';
+import Csrf from '../../componentes/Csrf.astro';
+import Alerta from '../../componentes/Alerta.astro';
+import { exigir } from '../../servidor/autorizacion';
+import { problemaConContrasena } from '../../servidor/contrasenas';
+import { verificarContrasena } from '../../servidor/cripto';
+import { buscarPorId, cambiarContrasena } from '../../servidor/usuarios';
+import { cerrarOtrasSesiones } from '../../servidor/sesiones';
+import { registrar } from '../../servidor/bitacora';
+
+const s = await exigir(Astro);
+if (s instanceof Response) return s;
+if (!s.usuario.debeCambiarContrasena) return Astro.redirect('/cuenta', 303);
+
+const errores: { nueva?: string; repetida?: string } = {};
+if (Astro.request.method === 'POST') {
+  const datos = await Astro.request.formData();
+  const nueva = String(datos.get('nueva') ?? '');
+  const repetida = String(datos.get('repetida') ?? '');
+  const usuario = await buscarPorId(s.usuario.id);
+  if (nueva !== repetida) errores.repetida = 'Las dos contraseñas no coinciden.';
+  else if (usuario && (await verificarContrasena(usuario.hashContrasena, nueva))) errores.nueva = 'Elige una distinta de la temporal.';
+  else {
+    const problema = await problemaConContrasena(nueva, s.usuario.nombre);
+    if (problema) errores.nueva = problema;
+    else {
+      await cambiarContrasena(s.usuario.id, nueva);
+      const cerradas = await cerrarOtrasSesiones(s.usuario.id, s.id);
+      await registrar({ accion: 'contrasena_cambiada', usuarioId: s.usuario.id, nombre: s.usuario.nombre, ip: Astro.locals.ip, userAgent: Astro.locals.userAgent, detalle: { temporal: true, sesionesCerradas: cerradas } });
+      return Astro.redirect('/?ok=contrasena_nueva', 303);
+    }
+  }
+  Astro.response.status = 400;
+}
+const hayError = Boolean(errores.nueva || errores.repetida);
+---
+<Acceso titulo="Tu contraseña">
+  <h1 class="escalonado"><span>Elige tu</span> <span>contraseña</span></h1>
+  <p class="acceso__bajada">Entraste con una contraseña temporal. Crea una propia para seguir; solo tú la sabrás.</p>
+  {hayError && <Alerta tipo="error">Revisa la contraseña nueva.</Alerta>}
+  <form method="post" class="pila" data-un-envio novalidate>
+    <Csrf />
+    <input type="text" name="usuario" value={s.usuario.nombre} autocomplete="username" hidden readonly />
+    <Campo id="nueva" etiqueta="Contraseña nueva" tipo="password" requerido autocompletar="new-password" minimo={12} maximo={256} mostrarOcultar ayuda="Mínimo 12 caracteres. Revisamos que no aparezca en filtraciones conocidas." error={errores.nueva} extra={{ autofocus: !hayError }} />
+    <Campo id="repetida" etiqueta="Escríbela otra vez" tipo="password" requerido autocompletar="new-password" minimo={12} maximo={256} mostrarOcultar error={errores.repetida} />
+    <div class="acciones acciones--llenas">
+      <button type="submit" class="boton boton--blanco">Guardar y entrar</button>
+    </div>
+  </form>
+  <form method="post" action="/salir" class="acciones acciones--llenas">
+    <Csrf />
+    <button type="submit" class="boton boton--vidrio">Salir</button>
+  </form>
+</Acceso>

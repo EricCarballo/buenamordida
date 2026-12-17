@@ -12,6 +12,8 @@ export const COOKIE_CSRF_LOGIN = '__Host-bm_csrf';
 const METODOS_SEGUROS = new Set(['GET', 'HEAD', 'OPTIONS']);
 const RUTAS_PUBLICAS = new Set(['/login', '/robots.txt']);
 const RUTA_2FA = '/login/verificar';
+// Con contraseña temporal solo se puede elegir la nueva (o salir).
+export const RUTA_CONTRASENA_NUEVA = '/cuenta/contrasena';
 
 function cabecerasDeSeguridad(r: Response): Response {
   const h = r.headers;
@@ -104,6 +106,9 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
     } else if (!sesion || sesion.estado !== 'activa') {
       if (esApi || !METODOS_SEGUROS.has(ctx.request.method)) return cabecerasDeSeguridad(texto(401, 'Inicia sesión.'));
       return cabecerasDeSeguridad(ctx.redirect('/login', 303));
+    } else if (sesion.usuario.debeCambiarContrasena && ruta !== RUTA_CONTRASENA_NUEVA) {
+      if (esApi) return cabecerasDeSeguridad(texto(403, 'Primero elige tu contraseña nueva.'));
+      return cabecerasDeSeguridad(ctx.redirect(RUTA_CONTRASENA_NUEVA, 303));
     } else if (soloOwner(ruta) && sesion.usuario.rol !== 'owner') {
       return cabecerasDeSeguridad(esApi ? texto(403, 'Sin permiso.') : await denegar(ctx, sesion));
     }
