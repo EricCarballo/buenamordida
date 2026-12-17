@@ -1,11 +1,11 @@
 ---
 // Guía de estilo interna: tokens compartidos con la landing y componentes del panel.
-import Panel from '../../layouts/Panel.astro';
-import Campo from '../../componentes/Campo.astro';
-import Alerta from '../../componentes/Alerta.astro';
-import Progreso from '../../componentes/Progreso.astro';
-import Estado from '../../componentes/Estado.astro';
-import { exigir } from '../../servidor/autorizacion';
+import Panel from '../layouts/Panel.astro';
+import Campo from '../componentes/Campo.astro';
+import Alerta from '../componentes/Alerta.astro';
+import Progreso from '../componentes/Progreso.astro';
+import Estado from '../componentes/Estado.astro';
+import { exigir } from '../servidor/autorizacion';
 
 const s = await exigir(Astro);
 if (s instanceof Response) return s;
@@ -26,7 +26,6 @@ const colores = [
 ---
 <Panel titulo="Guía de estilo">
   <div class="cabeza">
-    <h1 class="titulo titulo--lg">Guía de estilo</h1>
     <p class="subtitulo">Los mismos tokens que la landing (<code>src/estilos/tokens.css</code>) y los componentes del panel.</p>
   </div>
 
@@ -112,7 +111,7 @@ const colores = [
       <div class="alerta alerta--error"><div>Ejemplo de error: el formulario tiene un campo con problemas.</div></div>
       <p><span class="insignia">Borrador</span> <span class="insignia insignia--tinta">Esta sesión</span> <span class="insignia insignia--exito">Publicado</span></p>
       <div class="acciones">
-        <a class="boton boton--suave" href="/admin/styleguide?ok=prueba">Ver aviso con medalla</a>
+        <a class="boton boton--suave" href="/styleguide?ok=prueba">Ver aviso con medalla</a>
         <button type="button" class="boton boton--fantasma" data-abrir="sg-dialogo">Abrir diálogo</button>
       </div>
     </div>

@@ -1,11 +1,11 @@
 ---
 // Bitácora inmutable (solo owner): filtros, paginación y exportación a CSV.
-import Panel from '../../layouts/Panel.astro';
-import Estado from '../../componentes/Estado.astro';
-import { exigir } from '../../servidor/autorizacion';
-import { ACCIONES, consultar, type Accion } from '../../servidor/bitacora';
-import { leerFiltros } from '../../lib/filtros-bitacora';
-import { dispositivo, fechaHora } from '../../lib/formato';
+import Panel from '../layouts/Panel.astro';
+import Estado from '../componentes/Estado.astro';
+import { exigir } from '../servidor/autorizacion';
+import { ACCIONES, consultar, type Accion } from '../servidor/bitacora';
+import { leerFiltros } from '../lib/filtros-bitacora';
+import { dispositivo, fechaHora } from '../lib/formato';
 
 const s = await exigir(Astro, 'owner');
 if (s instanceof Response) return s;
@@ -20,8 +20,7 @@ const detalle = (d: Record<string, unknown> | null) => (d ? Object.entries(d).ma
 ---
 <Panel titulo="Bitácora">
   <div class="cabeza">
-    <h1 class="titulo titulo--lg">Bitácora</h1>
-    <p class="subtitulo">Todo lo que pasa en el panel. Nadie puede editarla ni borrarla.</p>
+    <p class="saludo">Todo lo que pasa en el panel. <span class="apagado">Nadie puede editarla ni borrarla.</span></p>
   </div>
 
   <form method="get" class="filtros tarjeta" role="search" aria-label="Filtrar la bitácora">
@@ -37,8 +36,8 @@ const detalle = (d: Record<string, unknown> | null) => (d ? Object.entries(d).ma
     <div class="campo"><label for="f-hasta">Hasta</label><input id="f-hasta" name="hasta" type="date" value={crudos.hasta} /></div>
     <div class="acciones">
       <button type="submit" class="boton boton--acento">Filtrar</button>
-      {hayFiltros && <a class="boton boton--fantasma" href="/admin/bitacora">Quitar filtros</a>}
-      <a class="boton boton--suave" href={`/admin/bitacora.csv?${consulta({})}`} download>Exportar CSV<span class="sr-only"> con estos filtros</span></a>
+      {hayFiltros && <a class="boton boton--fantasma" href="/bitacora">Quitar filtros</a>}
+      <a class="boton boton--suave" href={`/bitacora.csv?${consulta({})}`} download>Exportar CSV<span class="sr-only"> con estos filtros</span></a>
     </div>
   </form>
 
@@ -73,9 +72,9 @@ const detalle = (d: Record<string, unknown> | null) => (d ? Object.entries(d).ma
 
   {paginas > 1 && (
     <nav class="paginacion" aria-label="Páginas de la bitácora">
-      {pagina > 1 ? <a class="boton boton--fantasma boton--chico" href={`/admin/bitacora?${consulta({ pagina: String(pagina - 1) })}`}>← Más recientes</a> : <span />}
+      {pagina > 1 ? <a class="boton boton--fantasma boton--chico" href={`/bitacora?${consulta({ pagina: String(pagina - 1) })}`}>← Más recientes</a> : <span />}
       <span class="texto-sm">Página {pagina} de {paginas}</span>
-      {pagina < paginas ? <a class="boton boton--fantasma boton--chico" href={`/admin/bitacora?${consulta({ pagina: String(pagina + 1) })}`}>Más antiguos →</a> : <span />}
+      {pagina < paginas ? <a class="boton boton--fantasma boton--chico" href={`/bitacora?${consulta({ pagina: String(pagina + 1) })}`}>Más antiguos →</a> : <span />}
     </nav>
   )}
 </Panel>

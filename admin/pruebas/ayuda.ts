@@ -77,8 +77,8 @@ export async function olvidarPasoTotp(nombre: string): Promise<void> {
 }
 
 export async function pasoContrasena(c: Cliente, nombre: string, contrasena: string): Promise<Response> {
-  const csrf = await c.csrf('/admin/login');
-  return c.enviar('/admin/login', { _csrf: csrf, usuario: nombre, contrasena, 'cf-turnstile-response': TOKEN_TURNSTILE });
+  const csrf = await c.csrf('/login');
+  return c.enviar('/login', { _csrf: csrf, usuario: nombre, contrasena, 'cf-turnstile-response': TOKEN_TURNSTILE });
 }
 
 export async function entrar(cuenta: Cuenta): Promise<Cliente> {
@@ -86,9 +86,9 @@ export async function entrar(cuenta: Cuenta): Promise<Cliente> {
   const c = new Cliente();
   const r1 = await pasoContrasena(c, cuenta.nombre, cuenta.contrasena);
   if (r1.status !== 303) throw new Error(`Contraseña rechazada (${r1.status})`);
-  const csrf = await c.csrf('/admin/login/verificar');
-  const r2 = await c.enviar('/admin/login/verificar', { _csrf: csrf, metodo: 'totp', codigo: codigoTotp(cuenta) });
-  if (r2.status !== 303 || !r2.headers.get('location')?.startsWith('/admin?')) throw new Error(`2FA rechazado (${r2.status})`);
+  const csrf = await c.csrf('/login/verificar');
+  const r2 = await c.enviar('/login/verificar', { _csrf: csrf, metodo: 'totp', codigo: codigoTotp(cuenta) });
+  if (r2.status !== 303 || !r2.headers.get('location')?.startsWith('/?')) throw new Error(`2FA rechazado (${r2.status})`);
   return c;
 }
 

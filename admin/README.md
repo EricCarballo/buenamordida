@@ -46,7 +46,7 @@ cp .env.example .env          # llena SESSION_SECRET y ADMIN_USUARIOS; Turnstile
 npm run db:levantar           # Postgres local en 127.0.0.1:15433
 npm run db:migrar
 npm run admin:create -- --usuario tu-usuario --rol owner
-npm run dev                   # http://localhost:4330/admin  (la CSP solo se aplica en el build)
+npm run dev                   # http://localhost:4330/      (la CSP solo se aplica en el build)
 ```
 
 Para probar como en producción: `npm run build` y luego
@@ -116,7 +116,7 @@ Cloudflare → Turnstile → *Add widget*: hostname `admin.buenamordida.com`, mo
 
 ### 6. Reglas WAF (plan gratis)
 - *Security → WAF → Rate limiting rules*: si
-  `http.host eq "admin.buenamordida.com" and http.request.uri.path eq "/admin/login" and http.request.method eq "POST"`
+  `http.host eq "admin.buenamordida.com" and http.request.uri.path eq "/login" and http.request.method eq "POST"`
   supera 5 peticiones en 10 s por IP → **Block** 10 s.
 - *Security → WAF → Custom rules*: si `http.host eq "admin.buenamordida.com" and cf.threat_score gt 10`
   → **Managed Challenge**.

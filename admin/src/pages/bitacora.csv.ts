@@ -1,8 +1,8 @@
 // Exportación de la bitácora a CSV (solo owner). Las celdas se neutralizan contra fórmulas.
 import type { APIRoute } from 'astro';
-import { exigir } from '../../servidor/autorizacion';
-import { ACCIONES, celdaCsv, registrar, todasParaCsv, type Accion } from '../../servidor/bitacora';
-import { leerFiltros } from '../../lib/filtros-bitacora';
+import { exigir } from '../servidor/autorizacion';
+import { ACCIONES, celdaCsv, registrar, todasParaCsv, type Accion } from '../servidor/bitacora';
+import { leerFiltros } from '../lib/filtros-bitacora';
 
 export const GET: APIRoute = async (ctx) => {
   const s = await exigir(ctx, 'owner');

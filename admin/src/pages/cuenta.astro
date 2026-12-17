@@ -1,18 +1,18 @@
 ---
 // Mi cuenta: contraseña, verificación en dos pasos y sesiones activas.
-import Panel from '../../layouts/Panel.astro';
-import Campo from '../../componentes/Campo.astro';
-import Csrf from '../../componentes/Csrf.astro';
-import Alerta from '../../componentes/Alerta.astro';
-import { exigir } from '../../servidor/autorizacion';
-import { cerrarOtrasSesiones, revocarSesion, sesionesDe } from '../../servidor/sesiones';
-import { buscarPorId, cambiarContrasena, codigosRestantes, guardarPasoTotp, regenerarCodigos, secretoTotpDe } from '../../servidor/usuarios';
-import { verificarContrasena } from '../../servidor/cripto';
-import { problemaConContrasena } from '../../servidor/contrasenas';
-import { anotarIntento, revisarBloqueo } from '../../servidor/limites';
-import { registrar } from '../../servidor/bitacora';
-import { verificarTotp } from '../../servidor/totp';
-import { dispositivo, fechaHora, hace } from '../../lib/formato';
+import Panel from '../layouts/Panel.astro';
+import Campo from '../componentes/Campo.astro';
+import Csrf from '../componentes/Csrf.astro';
+import Alerta from '../componentes/Alerta.astro';
+import { exigir } from '../servidor/autorizacion';
+import { cerrarOtrasSesiones, revocarSesion, sesionesDe } from '../servidor/sesiones';
+import { buscarPorId, cambiarContrasena, codigosRestantes, guardarPasoTotp, regenerarCodigos, secretoTotpDe } from '../servidor/usuarios';
+import { verificarContrasena } from '../servidor/cripto';
+import { problemaConContrasena } from '../servidor/contrasenas';
+import { anotarIntento, revisarBloqueo } from '../servidor/limites';
+import { registrar } from '../servidor/bitacora';
+import { verificarTotp } from '../servidor/totp';
+import { dispositivo, fechaHora, hace } from '../lib/formato';
 
 const s = await exigir(Astro);
 if (s instanceof Response) return s;
@@ -44,22 +44,22 @@ if (Astro.request.method === 'POST') {
         await cambiarContrasena(s.usuario.id, nueva);
         const cerradas = await cerrarOtrasSesiones(s.usuario.id, s.id);
         await registrar({ accion: 'contrasena_cambiada', ...quien, detalle: { sesionesCerradas: cerradas } });
-        return Astro.redirect('/admin/cuenta?ok=contrasena', 303);
+        return Astro.redirect('/cuenta?ok=contrasena', 303);
       }
     }
     Astro.response.status = 400;
   } else if (accion === 'revocar') {
     const id = String(datos.get('sesion') ?? '');
-    if (id === s.idPublico) return Astro.redirect('/admin/cuenta', 303);
+    if (id === s.idPublico) return Astro.redirect('/cuenta', 303);
     // Solo cierra sesiones de la MISMA cuenta (si el id es de otra persona, no pasa nada).
     if (/^[0-9a-f-]{36}$/i.test(id) && (await revocarSesion(s.usuario.id, id))) {
       await registrar({ accion: 'sesion_revocada', ...quien, detalle: { sesion: id } });
     }
-    return Astro.redirect('/admin/cuenta?ok=sesion#sesiones', 303);
+    return Astro.redirect('/cuenta?ok=sesion#sesiones', 303);
   } else if (accion === 'revocar-todas') {
     const n = await cerrarOtrasSesiones(s.usuario.id, s.id);
     await registrar({ accion: 'sesion_revocada', ...quien, detalle: { todas: true, cerradas: n } });
-    return Astro.redirect('/admin/cuenta?ok=sesiones#sesiones', 303);
+    return Astro.redirect('/cuenta?ok=sesiones#sesiones', 303);
   } else if (accion === 'codigos') {
     const usuario = await buscarPorId(s.usuario.id);
     const paso = usuario ? verificarTotp(secretoTotpDe(usuario), usuario.nombre, String(datos.get('codigo') ?? ''), usuario.totpUltimoPaso) : null;
@@ -81,8 +81,7 @@ const hayErrores = Object.keys(errores).length > 0;
 ---
 <Panel titulo="Mi cuenta">
   <div class="cabeza">
-    <h1 class="titulo titulo--lg">Mi cuenta</h1>
-    <p class="subtitulo">{s.usuario.nombre}</p>
+    <p class="saludo">Entraste como <strong>{s.usuario.nombre}</strong>. <a href="/styleguide">Ver la guía de estilo del panel</a></p>
   </div>
 
   {hayErrores && <Alerta tipo="error">Revisa {Object.keys(errores).length === 1 ? 'el campo marcado' : 'los campos marcados'}.</Alerta>}
@@ -110,7 +109,7 @@ const hayErrores = Object.keys(errores).length > 0;
         <p><span class="insignia insignia--exito">Activa</span></p>
         <p class="subtitulo">App de autenticación</p>
         <p class="apagado">¿Cambiaste de teléfono? Configura la app de nuevo; el código anterior deja de servir.</p>
-        <div class="acciones"><a class="boton boton--suave" href="/admin/cuenta/2fa">Cambiar de teléfono</a></div>
+        <div class="acciones"><a class="boton boton--suave" href="/cuenta/2fa">Cambiar de teléfono</a></div>
       </div>
       <div class="tarjeta pila">
         <p class="subtitulo">Códigos de recuperación</p>

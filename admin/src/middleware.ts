@@ -10,8 +10,8 @@ import { denegar, soloOwner } from './servidor/autorizacion';
 
 export const COOKIE_CSRF_LOGIN = '__Host-bm_csrf';
 const METODOS_SEGUROS = new Set(['GET', 'HEAD', 'OPTIONS']);
-const RUTAS_PUBLICAS = new Set(['/admin/login', '/robots.txt']);
-const RUTA_2FA = '/admin/login/verificar';
+const RUTAS_PUBLICAS = new Set(['/login', '/robots.txt']);
+const RUTA_2FA = '/login/verificar';
 
 function cabecerasDeSeguridad(r: Response): Response {
   const h = r.headers;
@@ -69,7 +69,11 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
   ctx.locals.sesion = null;
   ctx.locals.csrfLogin = '';
 
-  if (ruta === '/') return cabecerasDeSeguridad(ctx.redirect('/admin', 302));
+  // El panel vivía en /admin/...: los enlaces y marcadores viejos llevan a la ruta nueva (sin "/admin").
+  if (ruta === '/admin' || ruta.startsWith('/admin/')) {
+    const nueva = (ruta.slice('/admin'.length) || '/') + ctx.url.search;
+    return cabecerasDeSeguridad(new Response(null, { status: METODOS_SEGUROS.has(ctx.request.method) ? 301 : 308, headers: { Location: nueva } }));
+  }
 
   // 2) Sesión.
   const token = ctx.cookies.get(COOKIE_SESION)?.value;
@@ -86,19 +90,20 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
   const sesion = ctx.locals.sesion;
   const esApi = ruta.startsWith('/api/');
 
-  // 3) Filtro de rutas (cada página vuelve a comprobarlo).
-  if (ruta.startsWith('/admin') || esApi) {
-    if (ruta === '/admin/salir') {
+  // 3) Filtro de rutas (cada página vuelve a comprobarlo). Todo el sitio es el panel: sin sesión solo
+  // se ve el login (los archivos estáticos de /_astro y /marca no pasan por aquí).
+  {
+    if (ruta === '/salir') {
       // Cerrar sesión sirve también a mitad del 2FA ("Entrar con otra cuenta").
-      if (!sesion) return cabecerasDeSeguridad(ctx.redirect('/admin/login', 303));
+      if (!sesion) return cabecerasDeSeguridad(ctx.redirect('/login', 303));
     } else if (ruta === RUTA_2FA) {
-      if (!sesion) return cabecerasDeSeguridad(ctx.redirect('/admin/login?vencida=1', 303));
-      if (sesion.estado === 'activa') return cabecerasDeSeguridad(ctx.redirect('/admin', 303));
+      if (!sesion) return cabecerasDeSeguridad(ctx.redirect('/login?vencida=1', 303));
+      if (sesion.estado === 'activa') return cabecerasDeSeguridad(ctx.redirect('/', 303));
     } else if (RUTAS_PUBLICAS.has(ruta)) {
-      if (sesion?.estado === 'activa' && METODOS_SEGUROS.has(ctx.request.method)) return cabecerasDeSeguridad(ctx.redirect('/admin', 303));
+      if (sesion?.estado === 'activa' && METODOS_SEGUROS.has(ctx.request.method)) return cabecerasDeSeguridad(ctx.redirect('/', 303));
     } else if (!sesion || sesion.estado !== 'activa') {
       if (esApi || !METODOS_SEGUROS.has(ctx.request.method)) return cabecerasDeSeguridad(texto(401, 'Inicia sesión.'));
-      return cabecerasDeSeguridad(ctx.redirect('/admin/login', 303));
+      return cabecerasDeSeguridad(ctx.redirect('/login', 303));
     } else if (soloOwner(ruta) && sesion.usuario.rol !== 'owner') {
       return cabecerasDeSeguridad(esApi ? texto(403, 'Sin permiso.') : await denegar(ctx, sesion));
     }
@@ -115,7 +120,7 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
   }
 
   // Token CSRF para el formulario de login (doble envío).
-  if (ruta === '/admin/login') {
+  if (ruta === '/login') {
     let csrf = ctx.cookies.get(COOKIE_CSRF_LOGIN)?.value;
     if (!csrf || csrf.length !== 43) {
       csrf = tokenAleatorio(32);

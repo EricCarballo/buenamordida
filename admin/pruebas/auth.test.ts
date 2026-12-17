@@ -15,8 +15,25 @@ after(async () => {
   await cerrarBd();
 });
 
+describe('direcciones viejas con /admin', () => {
+  test('llevan a la misma página sin "/admin" (conservando los parámetros)', async () => {
+    const c = new Cliente();
+    const casos: [string, string][] = [['/admin', '/'], ['/admin/login', '/login'], ['/admin/contenido/menu?x=1', '/contenido/menu?x=1']];
+    for (const [vieja, nueva] of casos) {
+      const r = await c.pedir(vieja);
+      assert.equal(r.status, 301, `GET ${vieja}`);
+      assert.equal(r.headers.get('location'), nueva, `GET ${vieja}`);
+    }
+  });
+  test('sin sesión, la raíz pide entrar', async () => {
+    const r = await new Cliente().pedir('/');
+    assert.equal(r.status, 303);
+    assert.equal(r.headers.get('location'), '/login');
+  });
+});
+
 describe('no existe registro', () => {
-  const rutas = ['/admin/registro', '/admin/register', '/admin/signup', '/admin/crear-cuenta', '/api/registro', '/api/auth/register', '/api/admin/usuarios'];
+  const rutas = ['/registro', '/register', '/signup', '/crear-cuenta', '/api/registro', '/api/auth/register', '/api/admin/usuarios'];
   test('ninguna ruta de registro existe, ni siquiera con sesión de owner', async () => {
     const c = await entrar(owner);
     for (const ruta of rutas) {
@@ -34,7 +51,7 @@ describe('no existe registro', () => {
     assert.equal(n, 0);
   });
   test('el login no ofrece registrarse', async () => {
-    const html = await new Cliente().html('/admin/login');
+    const html = await new Cliente().html('/login');
     assert.doesNotMatch(html, /regist|sign ?up|crear cuenta/i);
   });
 });
@@ -80,11 +97,11 @@ describe('segundo factor obligatorio', () => {
     const c = new Cliente();
     const r = await pasoContrasena(c, owner.nombre, owner.contrasena);
     assert.equal(r.status, 303);
-    assert.equal(r.headers.get('location'), '/admin/login/verificar');
-    for (const ruta of ['/admin', '/admin/cuenta', '/admin/bitacora', '/admin/styleguide']) {
+    assert.equal(r.headers.get('location'), '/login/verificar');
+    for (const ruta of ['/', '/cuenta', '/bitacora', '/styleguide']) {
       const p = await c.pedir(ruta);
       assert.equal(p.status, 303, ruta);
-      assert.equal(p.headers.get('location'), '/admin/login', ruta);
+      assert.equal(p.headers.get('location'), '/login', ruta);
     }
   });
 
@@ -93,13 +110,13 @@ describe('segundo factor obligatorio', () => {
     const c = new Cliente();
     await pasoContrasena(c, owner.nombre, owner.contrasena);
     for (let i = 0; i < 4; i++) {
-      const csrf = await c.csrf('/admin/login/verificar');
-      assert.equal((await c.enviar('/admin/login/verificar', { _csrf: csrf, metodo: 'totp', codigo: '000000' })).status, 401);
+      const csrf = await c.csrf('/login/verificar');
+      assert.equal((await c.enviar('/login/verificar', { _csrf: csrf, metodo: 'totp', codigo: '000000' })).status, 401);
     }
-    const csrf = await c.csrf('/admin/login/verificar');
-    const r = await c.enviar('/admin/login/verificar', { _csrf: csrf, metodo: 'totp', codigo: '000000' });
-    assert.equal(r.headers.get('location'), '/admin/login?vencida=1');
-    assert.equal((await c.pedir('/admin/login/verificar')).headers.get('location'), '/admin/login?vencida=1');
+    const csrf = await c.csrf('/login/verificar');
+    const r = await c.enviar('/login/verificar', { _csrf: csrf, metodo: 'totp', codigo: '000000' });
+    assert.equal(r.headers.get('location'), '/login?vencida=1');
+    assert.equal((await c.pedir('/login/verificar')).headers.get('location'), '/login?vencida=1');
     await bd().execute(sql`delete from intentos_login`);
   });
 
@@ -108,12 +125,12 @@ describe('segundo factor obligatorio', () => {
     const codigo = codigoTotp(owner);
     const c1 = new Cliente();
     await pasoContrasena(c1, owner.nombre, owner.contrasena);
-    let csrf = await c1.csrf('/admin/login/verificar');
-    assert.equal((await c1.enviar('/admin/login/verificar', { _csrf: csrf, metodo: 'totp', codigo })).status, 303);
+    let csrf = await c1.csrf('/login/verificar');
+    assert.equal((await c1.enviar('/login/verificar', { _csrf: csrf, metodo: 'totp', codigo })).status, 303);
     const c2 = new Cliente();
     await pasoContrasena(c2, owner.nombre, owner.contrasena);
-    csrf = await c2.csrf('/admin/login/verificar');
-    assert.equal((await c2.enviar('/admin/login/verificar', { _csrf: csrf, metodo: 'totp', codigo })).status, 401);
+    csrf = await c2.csrf('/login/verificar');
+    assert.equal((await c2.enviar('/login/verificar', { _csrf: csrf, metodo: 'totp', codigo })).status, 401);
   });
 
   test('un código de recuperación sirve una sola vez', async () => {
@@ -121,8 +138,8 @@ describe('segundo factor obligatorio', () => {
     const usar = async () => {
       const c = new Cliente();
       await pasoContrasena(c, editor.nombre, editor.contrasena);
-      const csrf = await c.csrf('/admin/login/verificar');
-      return c.enviar('/admin/login/verificar', { _csrf: csrf, metodo: 'recuperacion', codigo: codigo.toLowerCase() });
+      const csrf = await c.csrf('/login/verificar');
+      return c.enviar('/login/verificar', { _csrf: csrf, metodo: 'recuperacion', codigo: codigo.toLowerCase() });
     };
     assert.equal((await usar()).status, 303);
     assert.equal((await usar()).status, 401);
@@ -134,13 +151,13 @@ describe('segundo factor obligatorio', () => {
     const c = new Cliente();
     await pasoContrasena(c, owner.nombre, owner.contrasena);
     const pendiente = c.cookies.get('__Host-bm_sesion');
-    const csrf = await c.csrf('/admin/login/verificar');
-    await c.enviar('/admin/login/verificar', { _csrf: csrf, metodo: 'totp', codigo: codigoTotp(owner) });
+    const csrf = await c.csrf('/login/verificar');
+    await c.enviar('/login/verificar', { _csrf: csrf, metodo: 'totp', codigo: codigoTotp(owner) });
     const activa = c.cookies.get('__Host-bm_sesion');
     assert.ok(pendiente && activa && pendiente !== activa);
     const viejo = new Cliente();
     viejo.cookies.set('__Host-bm_sesion', pendiente!);
-    assert.equal((await viejo.pedir('/admin')).status, 303);
+    assert.equal((await viejo.pedir('/')).status, 303);
   });
 });
 
@@ -158,49 +175,49 @@ describe('sesiones', () => {
 
   test('expira tras 30 min de inactividad', async () => {
     const c = await entrar(owner);
-    assert.equal((await c.pedir('/admin')).status, 200);
+    assert.equal((await c.pedir('/')).status, 200);
     await bd().execute(sql`update sesiones set ultima_actividad = now() - interval '31 minutes' where usuario_id = (select id from usuarios where nombre = ${owner.nombre})`);
-    const r = await c.pedir('/admin');
+    const r = await c.pedir('/');
     assert.equal(r.status, 303);
-    assert.equal(r.headers.get('location'), '/admin/login');
+    assert.equal(r.headers.get('location'), '/login');
   });
 
   test('expira a las 12 h aunque haya actividad', async () => {
     const c = await entrar(owner);
     await bd().execute(sql`update sesiones set expira_en = now() - interval '1 second' where usuario_id = (select id from usuarios where nombre = ${owner.nombre})`);
-    assert.equal((await c.pedir('/admin')).status, 303);
+    assert.equal((await c.pedir('/')).status, 303);
   });
 
   test('cerrar sesión la invalida en el servidor', async () => {
     const c = await entrar(owner);
     const token = c.cookies.get('__Host-bm_sesion')!;
-    const csrf = await c.csrf('/admin');
-    assert.equal((await c.enviar('/admin/salir', { _csrf: csrf })).status, 303);
+    const csrf = await c.csrf('/');
+    assert.equal((await c.enviar('/salir', { _csrf: csrf })).status, 303);
     const robada = new Cliente();
     robada.cookies.set('__Host-bm_sesion', token);
-    assert.equal((await robada.pedir('/admin')).status, 303);
+    assert.equal((await robada.pedir('/')).status, 303);
   });
 
   test('un editor no puede cerrar la sesión de otra cuenta (IDOR)', async () => {
     const dueno = await entrar(owner);
     const [{ id_publico }] = (await bd().execute(sql`select id_publico from sesiones where usuario_id = (select id from usuarios where nombre = ${owner.nombre}) order by creada desc limit 1`)).rows as [{ id_publico: string }];
     const ed = await entrar(editor);
-    const csrf = await ed.csrf('/admin/cuenta');
-    await ed.enviar('/admin/cuenta', { _csrf: csrf, accion: 'revocar', sesion: id_publico });
-    assert.equal((await dueno.pedir('/admin')).status, 200);
+    const csrf = await ed.csrf('/cuenta');
+    await ed.enviar('/cuenta', { _csrf: csrf, accion: 'revocar', sesion: id_publico });
+    assert.equal((await dueno.pedir('/')).status, 200);
   });
 });
 
 describe('roles', () => {
   test('un editor no entra a rutas de owner (403) y el owner sí', async () => {
     const ed = await entrar(editor);
-    for (const ruta of ['/admin/bitacora', '/admin/bitacora.csv', '/admin/bitacora?pagina=2']) {
+    for (const ruta of ['/bitacora', '/bitacora.csv', '/bitacora?pagina=2']) {
       assert.equal((await ed.pedir(ruta)).status, 403, ruta);
     }
-    assert.doesNotMatch(await ed.html('/admin'), /href="\/admin\/bitacora"/);
+    assert.doesNotMatch(await ed.html('/'), /href="\/bitacora"/);
     const ow = await entrar(owner);
-    assert.equal((await ow.pedir('/admin/bitacora')).status, 200);
-    const csv = await ow.pedir('/admin/bitacora.csv');
+    assert.equal((await ow.pedir('/bitacora')).status, 200);
+    const csv = await ow.pedir('/bitacora.csv');
     assert.equal(csv.status, 200);
     assert.match(csv.headers.get('content-type') ?? '', /text\/csv/);
   });
@@ -209,27 +226,27 @@ describe('roles', () => {
 describe('CSRF', () => {
   test('una mutación sin token, o con uno falso, se rechaza', async () => {
     const c = await entrar(owner);
-    assert.equal((await c.enviar('/admin/salir', {})).status, 403);
-    assert.equal((await c.enviar('/admin/salir', { _csrf: 'falso' })).status, 403);
-    assert.equal((await c.enviar('/admin/cuenta', { accion: 'revocar-todas' })).status, 403);
-    assert.equal((await c.pedir('/admin')).status, 200, 'la sesión sigue viva');
+    assert.equal((await c.enviar('/salir', {})).status, 403);
+    assert.equal((await c.enviar('/salir', { _csrf: 'falso' })).status, 403);
+    assert.equal((await c.enviar('/cuenta', { accion: 'revocar-todas' })).status, 403);
+    assert.equal((await c.pedir('/')).status, 200, 'la sesión sigue viva');
   });
   test('el login sin la cookie de doble envío se rechaza', async () => {
     const c = new Cliente();
-    const r = await c.enviar('/admin/login', { _csrf: 'x'.repeat(43), usuario: owner.nombre, contrasena: owner.contrasena });
+    const r = await c.enviar('/login', { _csrf: 'x'.repeat(43), usuario: owner.nombre, contrasena: owner.contrasena });
     assert.equal(r.status, 403);
   });
   test('una petición desde otro origen se rechaza', async () => {
     const c = await entrar(owner);
-    const csrf = await c.csrf('/admin');
-    const r = await c.enviar('/admin/salir', { _csrf: csrf }, { origin: 'https://sitio-malicioso.example' });
+    const csrf = await c.csrf('/');
+    const r = await c.enviar('/salir', { _csrf: csrf }, { origin: 'https://sitio-malicioso.example' });
     assert.equal(r.status, 403);
   });
 });
 
 describe('cabeceras y datos', () => {
   test('CSP estricta y cabeceras de seguridad', async () => {
-    const r = await new Cliente().pedir('/admin/login');
+    const r = await new Cliente().pedir('/login');
     const csp = r.headers.get('content-security-policy') ?? '';
     assert.match(csp, /frame-ancestors 'none'/);
     assert.match(csp, /object-src 'none'/);

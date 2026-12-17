@@ -2,17 +2,17 @@
 // Cambiar de teléfono (reconfigurar TOTP) en 3 pasos: confirmar con el código actual, escanear el
 // nuevo y confirmar, y guardar códigos de recuperación nuevos. El secreto nuevo viaja entre pasos
 // cifrado y autenticado (AES-256-GCM, llave solo del servidor), ligado a la cuenta y con caducidad.
-import Panel from '../../../layouts/Panel.astro';
-import Campo from '../../../componentes/Campo.astro';
-import Csrf from '../../../componentes/Csrf.astro';
-import Alerta from '../../../componentes/Alerta.astro';
-import Progreso from '../../../componentes/Progreso.astro';
-import { exigir } from '../../../servidor/autorizacion';
-import { buscarPorId, cambiarSecretoTotp, guardarPasoTotp, regenerarCodigos, secretoTotpDe } from '../../../servidor/usuarios';
-import { cifrar, descifrar } from '../../../servidor/cripto';
-import { anotarIntento } from '../../../servidor/limites';
-import { registrar } from '../../../servidor/bitacora';
-import { nuevoSecretoTotp, qrTotp, secretoLegible, verificarTotp } from '../../../servidor/totp';
+import Panel from '../../layouts/Panel.astro';
+import Campo from '../../componentes/Campo.astro';
+import Csrf from '../../componentes/Csrf.astro';
+import Alerta from '../../componentes/Alerta.astro';
+import Progreso from '../../componentes/Progreso.astro';
+import { exigir } from '../../servidor/autorizacion';
+import { buscarPorId, cambiarSecretoTotp, guardarPasoTotp, regenerarCodigos, secretoTotpDe } from '../../servidor/usuarios';
+import { cifrar, descifrar } from '../../servidor/cripto';
+import { anotarIntento } from '../../servidor/limites';
+import { registrar } from '../../servidor/bitacora';
+import { nuevoSecretoTotp, qrTotp, secretoLegible, verificarTotp } from '../../servidor/totp';
 
 const s = await exigir(Astro);
 if (s instanceof Response) return s;
@@ -40,7 +40,7 @@ if (Astro.request.method === 'POST') {
   const accion = String(datos.get('accion') ?? '');
   const codigo = String(datos.get('codigo') ?? '');
   const usuario = await buscarPorId(s.usuario.id);
-  if (!usuario) return Astro.redirect('/admin/login', 303);
+  if (!usuario) return Astro.redirect('/login', 303);
 
   if (accion === 'confirmar') {
     const p = verificarTotp(secretoTotpDe(usuario), usuario.nombre, codigo, usuario.totpUltimoPaso);
@@ -77,10 +77,9 @@ if (Astro.request.method === 'POST') {
 const qr = paso === 2 ? await qrTotp(secreto, s.usuario.nombre) : '';
 const nombres = ['confirma que eres tú', 'tu teléfono nuevo', 'códigos nuevos'];
 ---
-<Panel titulo="Cambiar de teléfono">
+<Panel titulo="Cambiar de teléfono" encabezado="Tu teléfono">
   <div class="cabeza">
     <Progreso paso={paso} total={3} nombre={nombres[paso - 1]} />
-    <h1 class="titulo titulo--lg">Cambiar de teléfono</h1>
   </div>
   {error && <Alerta tipo="error">{error}</Alerta>}
 
@@ -92,7 +91,7 @@ const nombres = ['confirma que eres tú', 'tu teléfono nuevo', 'códigos nuevos
       <Campo id="codigo" etiqueta="Código de 6 dígitos" clase="campo--codigo" requerido autocompletar="one-time-code" modoTeclado="numeric" maximo={6} />
       <div class="acciones">
         <button type="submit" class="boton boton--acento">Continuar</button>
-        <a class="boton boton--fantasma" href="/admin/cuenta">Cancelar</a>
+        <a class="boton boton--fantasma" href="/cuenta">Cancelar</a>
       </div>
     </form>
   )}
@@ -109,7 +108,7 @@ const nombres = ['confirma que eres tú', 'tu teléfono nuevo', 'códigos nuevos
       <Campo id="codigo" etiqueta="Código de 6 dígitos de la app nueva" clase="campo--codigo" requerido autocompletar="one-time-code" modoTeclado="numeric" maximo={6} />
       <div class="acciones">
         <button type="submit" class="boton boton--acento">Activar</button>
-        <a class="boton boton--fantasma" href="/admin/cuenta">Cancelar</a>
+        <a class="boton boton--fantasma" href="/cuenta">Cancelar</a>
       </div>
     </form>
   )}
@@ -119,7 +118,7 @@ const nombres = ['confirma que eres tú', 'tu teléfono nuevo', 'códigos nuevos
       <Alerta tipo="exito" enfocar>¡Listo! Tu app nueva quedó configurada y la anterior ya no sirve.</Alerta>
       <p>Estos son tus nuevos códigos de recuperación. Guárdalos ahora: no se vuelven a mostrar y los anteriores ya no sirven.</p>
       <ol class="lista-codigos" aria-label="Códigos de recuperación nuevos">{codigos.map((c) => <li>{c}</li>)}</ol>
-      <div class="acciones"><a class="boton boton--acento" href="/admin/cuenta?ok=totp">Ya los guardé</a></div>
+      <div class="acciones"><a class="boton boton--acento" href="/cuenta?ok=totp">Ya los guardé</a></div>
     </div>
   )}
 </Panel>

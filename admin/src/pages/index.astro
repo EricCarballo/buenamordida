@@ -1,0 +1,99 @@
+---
+import Panel from '../layouts/Panel.astro';
+import Alerta from '../componentes/Alerta.astro';
+import Icono from '../componentes/Icono.astro';
+import { exigir, esOwner } from '../servidor/autorizacion';
+import { accesosRecientes } from '../servidor/bitacora';
+import { sesionesDe } from '../servidor/sesiones';
+import { codigosRestantes } from '../servidor/usuarios';
+import { pendientesDePublicar } from '../servidor/contenido';
+import { dispositivo, fechaHora, nombreDe } from '../lib/formato';
+
+const s = await exigir(Astro);
+if (s instanceof Response) return s;
+
+const [accesos, sesiones, codigos, pendientes] = await Promise.all([accesosRecientes(s.usuario.id), sesionesDe(s.usuario.id), codigosRestantes(s.usuario.id), pendientesDePublicar()]);
+const anterior = accesos[1];
+const ipNueva = Astro.url.searchParams.get('ipnueva') === '1';
+---
+<Panel titulo="Inicio" encabezado="Hoy">
+  <p class="saludo">Hola, <strong>{nombreDe(s.usuario.nombre)}</strong>. <span class="apagado">{s.usuario.rol === 'owner' ? 'Eres la dueña del panel.' : 'Puedes editar el contenido; la dueña lo publica.'}</span></p>
+
+  <ul class="chips" role="list" aria-label="Atajos">
+    <li><a class="chip" href="/contenido"><Icono nombre="contenido" />Contenido</a></li>
+    <li><a class="chip" href="/vista-previa" target="_blank" rel="noopener"><Icono nombre="ojo" />Vista previa<span class="sr-only"> (se abre en una pestaña nueva)</span></a></li>
+    {esOwner(s) && <li><a class="chip" href="/publicar"><Icono nombre="publicar" />Publicar</a></li>}
+    {esOwner(s) && <li><a class="chip" href="/bitacora"><Icono nombre="bitacora" />Bitácora</a></li>}
+    <li><a class="chip" href="/cuenta"><Icono nombre="cuenta" />Mi cuenta</a></li>
+  </ul>
+
+  {ipNueva && (
+    <Alerta tipo="info" enfocar>
+      Entraste desde una dirección IP distinta a la de tu último acceso. Si no fuiste tú, cambia tu contraseña y cierra las demás sesiones en <a href="/cuenta">Mi cuenta</a>.
+    </Alerta>
+  )}
+  {codigos <= 3 && (
+    <Alerta tipo="info">Te quedan {codigos} códigos de recuperación. <a href="/cuenta#dos-pasos">Genera códigos nuevos</a>.</Alerta>
+  )}
+
+  <section class="bloque" aria-labelledby="pendiente">
+    <h2 id="pendiente" class="titulo titulo--sm bloque__titulo">Por hacer</h2>
+    <ul class="filas" role="list">
+      <li>
+        <a class:list={['fila', pendientes.length === 0 && 'fila--hecha']} href={esOwner(s) ? '/publicar' : '/contenido'}>
+          <span class="fila__caja" aria-hidden="true">{pendientes.length === 0 && <Icono nombre="check" />}</span>
+          <span class="fila__cuerpo">
+            <span class="fila__titulo">{pendientes.length === 0 ? 'Todo está publicado' : esOwner(s) ? 'Publicar los cambios' : 'Cambios esperando publicarse'}</span>
+            <span class="fila__detalle">{pendientes.length === 0 ? 'La página muestra lo último que guardaron.' : 'Revisa la vista previa antes de publicar.'}</span>
+          </span>
+          <span class="fila__lado">{pendientes.length === 0 ? 'Al día' : pendientes.length === 1 ? '1 sección' : `${pendientes.length} secciones`}</span>
+        </a>
+      </li>
+      <li>
+        <a class:list={['fila', codigos > 3 && 'fila--hecha']} href="/cuenta#dos-pasos">
+          <span class="fila__caja" aria-hidden="true">{codigos > 3 && <Icono nombre="check" />}</span>
+          <span class="fila__cuerpo">
+            <span class="fila__titulo">Códigos de recuperación</span>
+            <span class="fila__detalle">Cada uno sirve una vez si pierdes tu teléfono.</span>
+          </span>
+          <span class="fila__lado">{codigos} de 10</span>
+        </a>
+      </li>
+      <li>
+        <a class="fila fila--hecha" href="/cuenta/2fa">
+          <span class="fila__caja" aria-hidden="true"><Icono nombre="check" /></span>
+          <span class="fila__cuerpo">
+            <span class="fila__titulo">Verificación en dos pasos</span>
+            <span class="fila__detalle">Obligatoria en todas las cuentas.</span>
+          </span>
+          <span class="fila__lado">Activa</span>
+        </a>
+      </li>
+    </ul>
+  </section>
+
+  <section class="bloque" aria-labelledby="cuenta-hoy">
+    <h2 id="cuenta-hoy" class="titulo titulo--sm bloque__titulo">Tu cuenta</h2>
+    <ul class="filas" role="list">
+      <li>
+        <a class="fila fila--neutra" href="/cuenta#sesiones">
+          <span class="fila__cuerpo">
+            <span class="fila__titulo">Acceso anterior</span>
+            <span class="fila__detalle">{anterior ? <>{dispositivo(anterior.userAgent)} · IP {anterior.ip}</> : 'Es tu primer acceso.'}</span>
+          </span>
+          <span class="fila__lado">{anterior ? fechaHora(anterior.fecha) : 'Hoy'}</span>
+        </a>
+      </li>
+      <li>
+        <a class="fila fila--neutra" href="/cuenta#sesiones">
+          <span class="fila__cuerpo">
+            <span class="fila__titulo">Sesiones abiertas</span>
+            <span class="fila__detalle">Ciérralas si no reconoces alguna.</span>
+          </span>
+          <span class="fila__lado">{sesiones.length}</span>
+        </a>
+      </li>
+    </ul>
+  </section>
+
+</Panel>
