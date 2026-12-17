@@ -5,8 +5,16 @@
 import { defineConfig } from 'astro/config';
 import vercel from '@astrojs/vercel';
 import node from '@astrojs/node';
+// La vista previa del contenido usa los componentes de la landing (carpeta padre), que llevan Tailwind.
+// El plugin y sus dependencias vienen del node_modules de la landing.
+import tailwindcss from '@tailwindcss/vite';
 
 const enVercel = Boolean(process.env.VERCEL);
+// En local, .env también define R2_PUBLIC_URL (si se usa R2): la CSP debe dejar cargar esas fotos.
+if (!enVercel) {
+  try { process.loadEnvFile('.env'); } catch { /* sin .env */ }
+}
+const origenMedios = process.env.R2_PUBLIC_URL?.replace(/\/+$/, '') ?? '';
 
 export default defineConfig({
   output: 'server',
@@ -17,9 +25,13 @@ export default defineConfig({
   devToolbar: { enabled: false },
   prefetch: false,
   server: { host: '127.0.0.1' },
+  // Igual que la landing, para que la vista previa se vea idéntica.
+  image: { layout: 'constrained', responsiveStyles: true },
   vite: {
-    // tokens.css y el logo viven en la landing (carpeta padre): una sola fuente de verdad.
+    // tokens.css, el logo y los componentes de la landing viven en la carpeta padre: una sola fuente de verdad.
     server: { fs: { allow: ['..'] } },
+    // El plugin trae sus propios tipos de Vite (los de la landing): mismo Vite en ejecución.
+    plugins: [/** @type {any} */ (tailwindcss())],
   },
   security: {
     checkOrigin: true,
@@ -28,7 +40,7 @@ export default defineConfig({
       algorithm: 'SHA-384',
       directives: [
         "default-src 'self'",
-        "img-src 'self' data:",
+        `img-src 'self' data:${origenMedios ? ` ${origenMedios}` : ''}`,
         "font-src 'self'",
         "connect-src 'self'",
         'frame-src https://challenges.cloudflare.com',
