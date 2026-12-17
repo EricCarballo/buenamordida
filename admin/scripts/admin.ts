@@ -4,6 +4,7 @@
 //   npm run admin:create -- --usuario tu-usuario --rol owner
 //   npm run admin:listar
 //   npm run admin:reset-contrasena -- --usuario tu-usuario
+//   (con --temporal en create o reset-contrasena: contraseña sencilla que la persona cambia al entrar)
 //   npm run admin:reset-2fa -- --usuario tu-usuario
 //   npm run admin:desactivar -- --usuario tu-usuario
 //
@@ -34,6 +35,8 @@ const { positionals, values } = parseArgs({
     rol: { type: 'string', default: 'owner' },
     'contrasena-stdin': { type: 'boolean', default: false },
     'sin-verificar-filtradas': { type: 'boolean', default: false },
+    // Contraseña temporal (8+ caracteres, sin más reglas): al entrar, la persona debe elegir una propia.
+    temporal: { type: 'boolean', default: false },
   },
 });
 const comando = positionals[0];
@@ -84,7 +87,12 @@ async function preguntar(pregunta: string): Promise<string> {
 
 async function pedirContrasena(nombre: string): Promise<string> {
   for (let intento = 0; intento < 3; intento++) {
-    const c1 = await leerOculto('Contraseña nueva (12+ caracteres): ');
+    const c1 = await leerOculto(values.temporal ? 'Contraseña temporal (8+ caracteres): ' : 'Contraseña nueva (12+ caracteres): ');
+    if (values.temporal) {
+      if ([...c1].length < 8) { if (values['contrasena-stdin'] || !interactivo) salir('La contraseña temporal necesita al menos 8 caracteres.'); console.log('Al menos 8 caracteres.'); continue; }
+      if (!values['contrasena-stdin'] && interactivo && (await leerOculto('Repítela: ')) !== c1) { console.log('No coinciden.'); continue; }
+      return c1;
+    }
     if (values['contrasena-stdin'] || !interactivo) {
       const p = values['sin-verificar-filtradas'] ? null : await problemaConContrasena(c1, nombre);
       if (p) salir(p);
@@ -142,10 +150,10 @@ try {
       if (!entorno().adminUsuarios.has(nombre)) console.log(`Aviso: ${nombre} no está en ADMIN_USUARIOS; no podrá entrar hasta que lo agregues.`);
       const contrasena = await pedirContrasena(nombre);
       const secreto = await configurarTotp(nombre);
-      const { usuario, codigos } = await crearUsuario({ nombre, rol, contrasena, secretoTotp: secreto });
-      await registrar({ accion: 'usuario_creado', usuarioId: usuario.id, ...quien, detalle: { nombre, rol } });
+      const { usuario, codigos } = await crearUsuario({ nombre, rol, contrasena, secretoTotp: secreto, temporal: values.temporal });
+      await registrar({ accion: 'usuario_creado', usuarioId: usuario.id, ...quien, detalle: { nombre, rol, temporal: values.temporal } });
       mostrarCodigos(codigos);
-      console.log(`Cuenta ${rol} creada para ${nombre}.`);
+      console.log(`Cuenta ${rol} creada para ${nombre}.${values.temporal ? ' La contraseña es temporal: al entrar tendrá que elegir una propia.' : ''}`);
       break;
     }
     case 'listar': {
@@ -157,7 +165,7 @@ try {
     case 'reset-contrasena': {
       const nombre = exigirNombre();
       const u = (await buscarPorNombre(nombre)) ?? salir('No existe esa cuenta.');
-      await cambiarContrasena(u.id, await pedirContrasena(nombre));
+      await cambiarContrasena(u.id, await pedirContrasena(nombre), values.temporal);
       await cerrarSesionesDe(u.id);
       await registrar({ accion: 'usuario_restablecido', usuarioId: u.id, ...quien, detalle: { nombre, que: 'contrasena' } });
       console.log('Contraseña cambiada y sesiones cerradas.');
