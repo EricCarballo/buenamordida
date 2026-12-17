@@ -22,8 +22,12 @@ const formLogin = z.object({
 type Ctx = { ip: string; userAgent: string };
 
 export type ResultadoLogin =
-  | { ok: true; token: string; expiraEn: Date }
+  | { ok: true; token: string; expiraEn: Date; directo?: boolean }
   | { ok: false; estado: number; mensaje: string; nombre: string };
+
+// Solo con `astro dev` (en tu computadora) se entra sin el código de la app. En cualquier build —Vercel o
+// `npm start`— Astro reemplaza `import.meta.env.DEV` por `false` y este atajo desaparece del código.
+const SIN_SEGUNDO_FACTOR_LOCAL = import.meta.env.DEV;
 
 export async function pasoContrasena(datos: FormData, ctx: Ctx): Promise<ResultadoLogin> {
   const r = formLogin.safeParse({ nombre: datos.get('usuario') ?? '', contrasena: datos.get('contrasena') ?? '', turnstile: datos.get('cf-turnstile-response') ?? '' });
@@ -50,6 +54,14 @@ export async function pasoContrasena(datos: FormData, ctx: Ctx): Promise<Resulta
     await anotarIntento(ctx.ip, nombre, false);
     await registrar({ accion: 'login_fallo', nombre, usuarioId: usuario?.id, ...ctx, detalle: { motivo: 'credenciales' } });
     return { ok: false, estado: 401, mensaje: MENSAJE_GENERICO, nombre: nombreEscrito };
+  }
+
+  if (SIN_SEGUNDO_FACTOR_LOCAL) {
+    const activa = await crearSesion({ usuarioId: usuario.id, estado: 'activa', ...ctx });
+    await anotarIntento(ctx.ip, nombre, true);
+    await anotarAcceso(usuario.id, ctx.ip);
+    await registrar({ accion: 'login_ok', nombre, usuarioId: usuario.id, ...ctx, detalle: { metodo: 'local_sin_2fa' } });
+    return { ok: true, token: activa.token, expiraEn: activa.expiraEn, directo: true };
   }
 
   const { token, expiraEn } = await crearSesion({ usuarioId: usuario.id, estado: 'pendiente_2fa', ...ctx });
