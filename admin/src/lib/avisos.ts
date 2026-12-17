@@ -5,6 +5,7 @@ export interface Aviso { tipo: TipoAviso; texto: string }
 
 export const AVISOS = {
   contrasena: '¡Listo! Tu contraseña cambió. Cerramos tus otras sesiones.',
+  contrasena_nueva: '¡Listo! Tu contraseña quedó guardada. Ya puedes usar el panel.',
   sesion: 'Sesión cerrada.',
   sesiones: 'Cerramos todas tus otras sesiones.',
   totp: '¡Listo! Tu nueva app de autenticación quedó configurada.',

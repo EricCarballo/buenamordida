@@ -1,6 +1,8 @@
 // Pruebas de autenticación y autorización contra el panel construido (npm run build && npm start).
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import { cambiarContrasena } from '../src/servidor/usuarios';
 const inmutable = (e: unknown) => /inmutable/.test(String((e as { cause?: Error }).cause?.message ?? e));
 import { Cliente, bd, cerrarBd, codigoTotp, entrar, olvidarPasoTotp, pasoContrasena, prepararCuentas, sql, type Cuenta } from './ayuda';
 
@@ -275,5 +277,44 @@ describe('cabeceras y datos', () => {
     assert.ok(!volcado.includes(token), 'token de sesión');
     assert.ok(!volcado.includes(owner.secreto), 'secreto TOTP');
     assert.ok(!owner.codigos.some((k) => volcado.includes(k)), 'códigos de recuperación');
+  });
+});
+
+describe('contraseña temporal', () => {
+  test('al entrar con una temporal solo se puede elegir la nueva; después el panel queda libre', async () => {
+    const [u] = (await bd().execute(sql`select id from usuarios where nombre = ${editor.nombre}`)).rows as { id: string }[];
+    await cambiarContrasena(u!.id, 'temporal123', true);
+    const c = await entrar({ ...editor, contrasena: 'temporal123' });
+
+    for (const ruta of ['/', '/contenido', '/cuenta', '/contenido/menu']) {
+      const r = await c.pedir(ruta);
+      assert.equal(r.status, 303, `GET ${ruta}`);
+      assert.equal(r.headers.get('location'), '/cuenta/contrasena', `GET ${ruta}`);
+    }
+    assert.match(await c.html('/cuenta/contrasena'), /Elige tu/);
+
+    const csrf = await c.csrf('/cuenta/contrasena');
+    const nueva = `Nueva-${randomBytes(12).toString('base64url')}`;
+    assert.equal((await c.enviar('/cuenta/contrasena', { _csrf: csrf, nueva, repetida: `${nueva}x` })).status, 400, 'no coinciden');
+    assert.equal((await c.enviar('/cuenta/contrasena', { _csrf: csrf, nueva: 'temporal123', repetida: 'temporal123' })).status, 400, 'igual a la temporal');
+    assert.equal((await c.enviar('/cuenta/contrasena', { _csrf: csrf, nueva: 'corta', repetida: 'corta' })).status, 400, 'débil');
+
+    const ok = await c.enviar('/cuenta/contrasena', { _csrf: csrf, nueva, repetida: nueva });
+    assert.equal(ok.status, 303);
+    assert.equal(ok.headers.get('location'), '/?ok=contrasena_nueva');
+    const [fila] = (await bd().execute(sql`select debe_cambiar_contrasena from usuarios where nombre = ${editor.nombre}`)).rows as { debe_cambiar_contrasena: boolean }[];
+    assert.equal(fila!.debe_cambiar_contrasena, false);
+    assert.equal((await c.pedir('/')).status, 200);
+    const despues = await c.pedir('/cuenta/contrasena');
+    assert.equal(despues.status, 303);
+    assert.equal(despues.headers.get('location'), '/cuenta');
+    editor.contrasena = nueva;
+  });
+
+  test('sin la marca, /cuenta/contrasena no deja cambiar la contraseña sin la actual', async () => {
+    const c = await entrar(owner);
+    const r = await c.pedir('/cuenta/contrasena');
+    assert.equal(r.status, 303);
+    assert.equal(r.headers.get('location'), '/cuenta');
   });
 });

@@ -21,7 +21,7 @@ export function secretoTotpDe(u: { totpSecreto: string }): string {
 }
 
 /** Crea la cuenta con su contraseña, su secreto TOTP y sus códigos de recuperación (en claro solo aquí). */
-export async function crearUsuario(datos: { nombre: string; rol: Rol; contrasena: string; secretoTotp?: string }) {
+export async function crearUsuario(datos: { nombre: string; rol: Rol; contrasena: string; secretoTotp?: string; temporal?: boolean }) {
   const secreto = datos.secretoTotp ?? nuevoSecretoTotp();
   const codigos = nuevosCodigosRecuperacion();
   const u = await bd().transaction(async (tx) => {
@@ -30,6 +30,7 @@ export async function crearUsuario(datos: { nombre: string; rol: Rol; contrasena
       rol: datos.rol,
       hashContrasena: await hashContrasena(datos.contrasena),
       totpSecreto: cifrar(secreto),
+      debeCambiarContrasena: datos.temporal ?? false,
     }).returning();
     await tx.insert(codigosRecuperacion).values(codigos.map((c) => ({ usuarioId: nuevo!.id, hash: hashCodigoRecuperacion(c) })));
     return nuevo!;
@@ -37,8 +38,9 @@ export async function crearUsuario(datos: { nombre: string; rol: Rol; contrasena
   return { usuario: u, secreto, codigos };
 }
 
-export async function cambiarContrasena(usuarioId: string, contrasena: string): Promise<void> {
-  await bd().update(usuarios).set({ hashContrasena: await hashContrasena(contrasena), contrasenaCambiada: new Date() }).where(eq(usuarios.id, usuarioId));
+/** Con temporal, la persona tendrá que elegir una contraseña propia la próxima vez que entre. */
+export async function cambiarContrasena(usuarioId: string, contrasena: string, temporal = false): Promise<void> {
+  await bd().update(usuarios).set({ hashContrasena: await hashContrasena(contrasena), contrasenaCambiada: new Date(), debeCambiarContrasena: temporal }).where(eq(usuarios.id, usuarioId));
 }
 
 export async function guardarPasoTotp(usuarioId: string, paso: number): Promise<void> {

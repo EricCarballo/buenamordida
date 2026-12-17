@@ -17,7 +17,7 @@ export interface SesionActual {
   csrf: string;
   creada: Date;
   intentos2fa: number;
-  usuario: { id: string; nombre: string; rol: Rol; ultimoAcceso: Date | null; ultimoAccesoIp: string | null };
+  usuario: { id: string; nombre: string; rol: Rol; ultimoAcceso: Date | null; ultimoAccesoIp: string | null; debeCambiarContrasena: boolean };
 }
 
 const idDe = (token: string) => hmac('sesion', token);
@@ -58,7 +58,7 @@ export async function leerSesion(token: string | undefined, ahora = Date.now()):
   if (!token || token.length > 100) return { sesion: null, expirada: false };
   const id = idDe(token);
   const [fila] = await bd()
-    .select({ s: sesiones, u: { id: usuarios.id, nombre: usuarios.nombre, rol: usuarios.rol, activo: usuarios.activo, ultimoAcceso: usuarios.ultimoAcceso, ultimoAccesoIp: usuarios.ultimoAccesoIp } })
+    .select({ s: sesiones, u: { id: usuarios.id, nombre: usuarios.nombre, rol: usuarios.rol, activo: usuarios.activo, ultimoAcceso: usuarios.ultimoAcceso, ultimoAccesoIp: usuarios.ultimoAccesoIp, debeCambiarContrasena: usuarios.debeCambiarContrasena } })
     .from(sesiones)
     .innerJoin(usuarios, eq(usuarios.id, sesiones.usuarioId))
     .where(eq(sesiones.id, id))
@@ -84,7 +84,7 @@ export async function leerSesion(token: string | undefined, ahora = Date.now()):
       csrf: s.csrf,
       creada: s.creada,
       intentos2fa: s.intentos2fa,
-      usuario: { id: u.id, nombre: u.nombre, rol: u.rol, ultimoAcceso: u.ultimoAcceso, ultimoAccesoIp: u.ultimoAccesoIp },
+      usuario: { id: u.id, nombre: u.nombre, rol: u.rol, ultimoAcceso: u.ultimoAcceso, ultimoAccesoIp: u.ultimoAccesoIp, debeCambiarContrasena: u.debeCambiarContrasena },
     },
   };
 }
