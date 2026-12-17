@@ -4,9 +4,9 @@
 interface Props { archivo: string; alt: string; class?: string }
 const { archivo, alt, class: clase = '' } = Astro.props;
 
-const videos = import.meta.glob<string>('/src/assets/**/*.{mp4,webm}', { query: '?url', import: 'default' });
+const videos = import.meta.glob<string>('../../assets/**/*.{mp4,webm}', { query: '?url', import: 'default' });
 const buscar = async (ext: string) => {
-  const clave = Object.keys(videos).find((r) => r === `/src/assets/${archivo}.${ext}`);
+  const clave = Object.keys(videos).find((r) => r === `../../assets/${archivo}.${ext}`);
   return clave ? await videos[clave]() : null;
 };
 const mp4 = await buscar('mp4');

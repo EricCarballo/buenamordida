@@ -2,12 +2,14 @@
 import PlantillaBase from '../layouts/PlantillaBase.astro';
 import Boton from '../componentes/ui/Boton.astro';
 import PieSimple from '../componentes/layout/PieSimple.astro';
+const d = Astro.locals.landing;
+const nombre = d.sitio.negocio.nombre;
 ---
-<PlantillaBase titulo="Página no encontrada · Buena Mordida" descripcion="Esta página no existe. Regresa al inicio de Buena Mordida." conCarga={false}>
+<PlantillaBase titulo={`Página no encontrada · ${nombre}`} descripcion={`Esta página no existe. Regresa al inicio de ${nombre}.`} conCarga={false}>
   <section class="no-encontrada contenedor">
     <h1 class="titulo">Aquí no hay<br />snacks</h1>
     <p>La página que buscas no existe.</p>
-    <Boton href="/">Ir al inicio</Boton>
+    <Boton href={d.ruta("/")}>Ir al inicio</Boton>
   </section>
   <PieSimple slot="pie" />
 </PlantillaBase>

@@ -10,7 +10,9 @@
 // pantalla (animaciones/opiniones.ts) y con "reducir movimiento" (ahí la fila se desliza a mano).
 import Foto from '../ui/Foto.astro';
 import BotonMovimiento from '../ui/BotonMovimiento.astro';
-import { opiniones } from '../../datos/opiniones';
+import { renglones } from '../../../contenido/landing';
+const c = Astro.locals.landing.sitio.opiniones;
+const opiniones = c.elementos;
 
 // Cada tira se repite REPETIR veces; solo la primera la leen los lectores de pantalla y el teclado.
 const REPETIR = 4;
@@ -26,16 +28,16 @@ const filas = opiniones.length >= 8
 const llenar = <T,>(lista: T[]): T[] =>
   lista.length ? Array.from({ length: Math.max(lista.length, MINIMO_POR_TIRA) }, (_, i) => lista[i % lista.length]) : [];
 
-const fotos = import.meta.glob('/src/assets/**/*.{jpg,jpeg,png,webp,avif}');
-const tieneFoto = (archivo?: string) => !!archivo && Object.keys(fotos).some((r) => r.startsWith(`/src/assets/${archivo}.`));
+const fotos = import.meta.glob('../../assets/**/*.{jpg,jpeg,png,webp,avif}');
+const tieneFoto = (archivo?: string) => !!archivo && Object.keys(fotos).some((r) => r.startsWith(`../../assets/${archivo}.`));
 const iniciales = (nombre: string) =>
   nombre.replace(/[^\p{L}\s]/gu, '').split(/\s+/).filter(Boolean).map((p) => p[0]).slice(0, 2).join('').toUpperCase();
 ---
 {opiniones.length > 0 && (
 <section class="opiniones" aria-labelledby="titulo-opiniones">
   <div class="cabeza-seccion contenedor">
-    <p class="etiqueta">Lo que dicen</p>
-    <h2 id="titulo-opiniones" class="titulo titulo-seccion">Se lo acabaron<br />todo</h2>
+    <p class="etiqueta">{c.etiqueta}</p>
+    <h2 id="titulo-opiniones" class="titulo titulo-seccion">{renglones(c.titulo).map((r, i) => <>{i > 0 && <br />}{r}</>)}</h2>
   </div>
 
   <div class="opiniones__filas">

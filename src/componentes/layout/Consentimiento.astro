@@ -3,7 +3,7 @@
 // (diálogo modal). La lógica y Google Analytics viven en privacidad/consentimiento.ts.
 // El ID de GA4 llega de la variable de entorno PUBLIC_GA_ID. El aviso sale aunque falte, pero
 // sin él aceptar no carga nada. Es una tarjeta compacta abajo: no tapa la portada ni bloquea nada.
-const idGa = import.meta.env.PUBLIC_GA_ID ?? '';
+const { idGa, ruta } = Astro.locals.landing;
 ---
 <div
   class="consentimiento"
@@ -15,7 +15,7 @@ const idGa = import.meta.env.PUBLIC_GA_ID ?? '';
 >
   <h2 id="consentimiento-titulo" class="consentimiento__titulo" tabindex="-1" data-consentimiento-titulo><span aria-hidden="true">🍪 </span>¿Nos dejas medir tu visita?</h2>
   <p id="consentimiento-texto" class="consentimiento__texto">
-    Solo si aceptas usamos cookies analíticas para saber cómo se usa el sitio. Más en la <a href="/politica-de-cookies">Política de cookies</a> y el <a href="/aviso-de-privacidad">Aviso de privacidad</a>.
+    Solo si aceptas usamos cookies analíticas para saber cómo se usa el sitio. Más en la <a href={ruta('/politica-de-cookies')}>Política de cookies</a> y el <a href={ruta('/aviso-de-privacidad')}>Aviso de privacidad</a>.
   </p>
   <div class="consentimiento__botones">
     <button type="button" class="consentimiento__boton" data-consentimiento="aceptar">Aceptar todas</button>

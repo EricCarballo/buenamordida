@@ -2,23 +2,25 @@
 import { Image } from 'astro:assets';
 import insignia from '../../assets/logo/insignia.png';
 import Boton from '../ui/Boton.astro';
-import { enlaceWhatsApp } from '../../datos/negocio';
+import { enlaceWhatsApp, renglones } from '../../../contenido/landing';
+const { sitio, ruta, rutaActual } = Astro.locals.landing;
+const c = sitio.cabecera;
 // Fuera de la portada (páginas legales, 404) las secciones están en "/", no en esta página.
-const enInicio = Astro.url.pathname === '/';
-const base = enInicio ? '' : '/';
+const enInicio = rutaActual === '/';
+const base = enInicio ? '' : ruta('/');
 ---
 <header class="cabecera" data-cabecera>
   <nav class="cabecera__nav" aria-label="Secciones">
-    <a href={`${base}#eventos`} class="cabecera__pildora">Eventos</a>
-    <a href={`${base}#menu`} class="cabecera__pildora">Menú</a>
-    <a href={`${base}#precios`} class="cabecera__pildora cabecera__pildora--ancha">Precios</a>
+    <a href={`${base}#eventos`} class="cabecera__pildora">{c.enlaceEventos}</a>
+    <a href={`${base}#menu`} class="cabecera__pildora">{c.enlaceMenu}</a>
+    <a href={`${base}#precios`} class="cabecera__pildora cabecera__pildora--ancha">{c.enlacePrecios}</a>
   </nav>
-  <a href={enInicio ? '#contenido' : '/'} class="cabecera__logo" aria-label="Buena Mordida, ir al inicio">
+  <a href={enInicio ? '#contenido' : ruta('/')} class="cabecera__logo" aria-label={`${sitio.negocio.nombre}, ir al inicio`}>
     <Image src={insignia} alt="" width={64} height={64} loading="eager" />
   </a>
   <div class="cabecera__derecha">
-    <p class="cabecera__lugar">Navojoa, Sonora<br />Todo tipo de eventos</p>
-    <Boton href={enlaceWhatsApp()} externo>Agendar<span class="sr-only"> por WhatsApp</span></Boton>
+    <p class="cabecera__lugar">{renglones(c.lugar).map((r, i) => <>{i > 0 && <br />}{r}</>)}</p>
+    <Boton href={enlaceWhatsApp(sitio)} externo>{c.boton}<span class="sr-only"> por WhatsApp</span></Boton>
   </div>
 </header>
 

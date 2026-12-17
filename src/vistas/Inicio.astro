@@ -1,0 +1,29 @@
+---
+// La página de inicio completa. La usan src/pages/index.astro y la vista previa del panel,
+// así las dos muestran exactamente lo mismo.
+import PlantillaBase from '../layouts/PlantillaBase.astro';
+import Portada from '../componentes/secciones/Portada.astro';
+import CintaCurva from '../componentes/secciones/CintaCurva.astro';
+import PorQue from '../componentes/secciones/PorQue.astro';
+import Galeria from '../componentes/secciones/Galeria.astro';
+import Eventos from '../componentes/secciones/Eventos.astro';
+import Menu from '../componentes/secciones/Menu.astro';
+import Opiniones from '../componentes/secciones/Opiniones.astro';
+import Paquetes from '../componentes/secciones/Paquetes.astro';
+import Preguntas from '../componentes/secciones/Preguntas.astro';
+import Cierre from '../componentes/secciones/Cierre.astro';
+
+const { inicio } = Astro.locals.landing.sitio;
+---
+<PlantillaBase titulo={inicio.tituloSeo} descripcion={inicio.descripcionSeo}>
+  <Portada />
+  <CintaCurva />
+  <PorQue />
+  <Galeria />
+  <Eventos />
+  <Menu />
+  <Opiniones />
+  <Paquetes />
+  <Preguntas />
+  <Cierre slot="pie" />
+</PlantillaBase>

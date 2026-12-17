@@ -2,6 +2,8 @@
 @import "@fontsource-variable/bricolage-grotesque/wdth.css";
 @import "@fontsource-variable/inter-tight/index.css";
 @import "./tokens.css";
+/* Las clases se buscan en src/ también cuando compila el panel (admin/), que reusa estos componentes. */
+@source "../";
 
 /*
   Tema de Buena Mordida (solo modo claro). Los valores viven en tokens.css, que comparte el panel

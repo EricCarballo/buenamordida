@@ -1,11 +1,13 @@
 ---
-import { paquetes } from '../../datos/paquetes';
-import { enlaceWhatsApp } from '../../datos/negocio';
+import { enlaceWhatsApp, interpolar, renglones } from '../../../contenido/landing';
+const { sitio } = Astro.locals.landing;
+const c = sitio.paquetes;
+const paquetes = c.elementos;
 ---
 <section id="precios" class="paquetes contenedor" aria-labelledby="titulo-paquetes">
   <div class="cabeza-seccion">
-    <p class="etiqueta">Precios</p>
-    <h2 id="titulo-paquetes" class="titulo titulo-seccion">Paquetes</h2>
+    <p class="etiqueta">{c.etiqueta}</p>
+    <h2 id="titulo-paquetes" class="titulo titulo-seccion">{renglones(c.titulo).map((r, i) => <>{i > 0 && <br />}{r}</>)}</h2>
   </div>
   <ul class="paquetes__lista">
     {paquetes.map((p) => (
@@ -14,8 +16,8 @@ import { enlaceWhatsApp } from '../../datos/negocio';
         <p class="titulo paquete__precio">{p.precio}</p>
         <p class="paquete__dato">{p.invitados}</p>
         <p class="paquete__dato paquete__dato--ultimo">{p.incluye}</p>
-        <a class="paquete__boton" href={enlaceWhatsApp(`Hola Buena Mordida, me interesa el ${p.nombre} para mi evento.`)} target="_blank" rel="noopener">
-          Quiero este paquete<span class="sr-only">: {p.nombre} (se abre en una pestaña nueva)</span>
+        <a class="paquete__boton" href={enlaceWhatsApp(sitio, interpolar(sitio.negocio.mensajePaquete, { paquete: p.nombre }))} target="_blank" rel="noopener">
+          {c.boton}<span class="sr-only">: {p.nombre} (se abre en una pestaña nueva)</span>
         </a>
       </li>
     ))}

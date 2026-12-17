@@ -3,19 +3,22 @@
 import Foto from '../ui/Foto.astro';
 import Flecha from '../ui/Flecha.astro';
 import Boton from '../ui/Boton.astro';
-import { eventos } from '../../datos/eventos';
-import { enlaceWhatsApp, mensajeEvento } from '../../datos/negocio';
+import { enlaceWhatsApp, interpolar, renglones } from '../../../contenido/landing';
+const { sitio } = Astro.locals.landing;
+const c = sitio.eventos;
+const eventos = c.elementos;
+const mensajeEvento = (evento: string) => interpolar(sitio.negocio.mensajeEvento, { evento });
 ---
 <section id="eventos" class="eventos contenedor" aria-labelledby="titulo-eventos">
   <div class="cabeza-seccion">
-    <p class="etiqueta">Tipos de eventos</p>
-    <h2 id="titulo-eventos" class="titulo titulo-seccion">¿Para qué<br />evento?</h2>
+    <p class="etiqueta">{c.etiqueta}</p>
+    <h2 id="titulo-eventos" class="titulo titulo-seccion">{renglones(c.titulo).map((r, i) => <>{i > 0 && <br />}{r}</>)}</h2>
   </div>
 
   <ul class="eventos__lista">
     {eventos.map((evento, i) => (
       <li class="tarjeta">
-        <a class="tarjeta__enlace" href={enlaceWhatsApp(mensajeEvento(evento.paraMensaje))} target="_blank" rel="noopener">
+        <a class="tarjeta__enlace" href={enlaceWhatsApp(sitio, mensajeEvento(evento.paraMensaje))} target="_blank" rel="noopener">
           <div class="tarjeta__marco" data-ventana>
             <div class="tarjeta__foto" data-ventana-foto>
               <Foto archivo={evento.foto} alt={evento.alt} sizes="(min-width: 64rem) 30vw, (min-width: 40rem) 48vw, 94vw" />
@@ -36,10 +39,10 @@ import { enlaceWhatsApp, mensajeEvento } from '../../datos/negocio';
   </ul>
 
   <div class="eventos__cierre">
-    <p class="titulo eventos__frase">¿Tu evento no está en la lista? También vamos.</p>
+    <p class="titulo eventos__frase">{c.frase}</p>
     <div class="eventos__detalle">
-      <p>Fiestas en casa.<br />Salones y jardines.<br />Grandes o chiquitas.</p>
-      <Boton href={enlaceWhatsApp()} externo>Pregúntanos</Boton>
+      <p>{renglones(c.detalle).map((r, i) => <>{i > 0 && <br />}{r}</>)}</p>
+      <Boton href={enlaceWhatsApp(sitio)} externo>{c.boton}</Boton>
     </div>
   </div>
 </section>

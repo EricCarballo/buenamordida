@@ -7,7 +7,8 @@ import Foto from '../ui/Foto.astro';
 import Video from '../ui/Video.astro';
 import Flecha from '../ui/Flecha.astro';
 import BotonMovimiento from '../ui/BotonMovimiento.astro';
-import { galeria } from '../../datos/galeria';
+const { galeria: g } = Astro.locals.landing.sitio;
+const galeria = g.elementos;
 
 const COPIAS = 3;
 const elementos = Array.from({ length: COPIAS }, () => galeria).flat();
@@ -29,7 +30,7 @@ const elementos = Array.from({ length: COPIAS }, () => galeria).flat();
       </ul>
     </div>
     <p class="galeria__pista" data-galeria-pista aria-hidden="true">
-      <span>Desliza para ver más</span>
+      <span>{g.pista}</span>
       <span class="galeria__pista-circulo"><Flecha tamano={16} /></span>
     </p>
   </div>

@@ -5,8 +5,8 @@
 // modal "Configurar cookies", que también abre el botón del pie de página.
 
 const CLAVE = 'consent_v1';
-/** Súbelo si cambia la política de cookies: el aviso vuelve a aparecer a todos. */
-export const VERSION_POLITICA = 1;
+/** Sube sola al publicar un cambio de la política de cookies desde el panel: el aviso vuelve a aparecer. */
+const VERSION_POLITICA = Number(document.documentElement.dataset.versionConsentimiento) || 1;
 const VIGENCIA_MS = 365 * 24 * 60 * 60 * 1000;
 
 interface Eleccion {
