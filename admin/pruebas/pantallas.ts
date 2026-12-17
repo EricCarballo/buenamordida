@@ -2,8 +2,9 @@
 // capturas, axe-core, scroll horizontal, objetivos táctiles, errores de consola y violaciones de CSP.
 //   npx tsx pruebas/pantallas.ts <ruta-a-axe.min.js> [carpeta-capturas]
 import { readFileSync, mkdirSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
 import { chromium, type Page } from 'playwright-core';
-import { URL_BASE, cerrarBd, codigoTotp, olvidarPasoTotp, prepararCuentas, type Cuenta } from './ayuda';
+import { URL_BASE, bd, cerrarBd, codigoTotp, olvidarPasoTotp, prepararCuentas, sql, type Cuenta } from './ayuda';
 
 const axe = readFileSync(process.argv[2] ?? '', 'utf8');
 const salida = process.argv[3] ?? 'pruebas/capturas';
@@ -139,6 +140,24 @@ try {
     const r = await p2.goto(`${URL_BASE}/bitacora`);
     if (r?.status() !== 403) problemas.push(`prohibido ${ancho}: estado ${r?.status()}`);
     await revisar(p2, 'prohibido', ancho);
+    // Contraseña temporal: cualquier ruta lleva a elegir una nueva; al guardarla entra al inicio.
+    await bd().execute(sql`update usuarios set debe_cambiar_contrasena = true where nombre = ${editor.nombre}`);
+    await p2.goto(`${URL_BASE}/contenido`);
+    if (new URL(p2.url()).pathname !== '/cuenta/contrasena') problemas.push(`temporal ${ancho}: no pidió la contraseña nueva (${p2.url()})`);
+    await revisar(p2, 'contrasena-temporal', ancho);
+    await p2.fill('#nueva', 'una-distinta-de-verdad-1');
+    await p2.fill('#repetida', 'otra-cosa-que-no-coincide');
+    await p2.click('form[data-un-envio] button[type="submit"]');
+    await p2.waitForLoadState('load');
+    await revisar(p2, 'contrasena-temporal-error', ancho);
+    const nueva = randomBytes(18).toString('base64url');
+    await p2.fill('#nueva', nueva);
+    await p2.fill('#repetida', nueva);
+    await Promise.all([p2.waitForURL(/\/\?ok=contrasena_nueva/), p2.click('form[data-un-envio] button[type="submit"]')])
+      .catch(() => problemas.push(`temporal ${ancho}: guardar no llevó al inicio (${p2.url()})`));
+    editor.contrasena = nueva;
+    await p2.waitForSelector('.toast');
+    await p2.screenshot({ path: `${salida}/contrasena-guardada-${ancho}.png` });
     await ctx2.close();
     console.log(`✓ ${ancho}px revisado`);
   }
