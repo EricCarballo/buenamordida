@@ -23,6 +23,13 @@ export const ACCIONES = {
   usuario_creado: 'Usuario creado (CLI)',
   usuario_restablecido: 'Usuario restablecido (CLI)',
   usuario_desactivado: 'Usuario desactivado (CLI)',
+  contenido_guardado: 'Contenido guardado (borrador)',
+  contenido_descartado: 'Cambios descartados',
+  contenido_publicado: 'Sitio publicado',
+  contenido_restaurado: 'Publicación restaurada',
+  despliegue_fallido: 'No se pudo recompilar la landing',
+  medio_subido: 'Foto subida',
+  medio_rechazado: 'Foto rechazada',
 } as const;
 export type Accion = keyof typeof ACCIONES;
 

@@ -1,0 +1,168 @@
+---
+// Editor de un documento del contenido. Guardar valida todo con el esquema compartido; los botones
+// de las listas (agregar, quitar, subir, bajar) cambian el formulario sin guardar todavía.
+import Panel from '../../layouts/Panel.astro';
+import Alerta from '../../componentes/Alerta.astro';
+import Csrf from '../../componentes/Csrf.astro';
+import CamposDoc from '../../componentes/CamposDoc.astro';
+import Icono from '../../componentes/Icono.astro';
+import { exigir } from '../../servidor/autorizacion';
+import { registrar } from '../../servidor/bitacora';
+import { borrador, descartarBorrador, esClave, guardarBorrador, type Problemas } from '../../servidor/contenido';
+import { FORMULARIOS, aplicarOperacion, completar, leerFormulario, leerOperacion, type Campo } from '../../lib/formularios';
+import { archivosQueFaltan } from '../../lib/medios';
+import { baseMedios, fotosSubidas, subirFoto } from '../../servidor/medios';
+import type { Aviso } from '../../lib/avisos';
+import { fechaHora } from '../../lib/formato';
+
+const s = await exigir(Astro);
+if (s instanceof Response) return s;
+const clave = Astro.params.clave ?? '';
+if (!esClave(clave)) return Astro.rewrite('/404');
+
+const formulario = FORMULARIOS[clave];
+const quien = { usuarioId: s.usuario.id, nombre: s.usuario.nombre, ip: Astro.locals.ip, userAgent: Astro.locals.userAgent };
+const actual = await borrador(clave);
+
+let datos = actual.datos as Record<string, unknown>;
+let revision = actual.revision;
+let problemas: Problemas = [];
+let conflicto = false;
+let sinGuardar = false;
+let enfocar: string | null = null;
+let errorSubida: string | null = null;
+
+if (Astro.request.method === 'POST') {
+  const envio = await Astro.request.formData();
+  const accion = String(envio.get('accion') ?? 'guardar');
+  revision = Number.parseInt(String(envio.get('_revision') ?? ''), 10);
+  if (!Number.isInteger(revision) || revision < 0) revision = actual.revision;
+
+  if (accion === 'descartar') {
+    if (await descartarBorrador(clave)) await registrar({ accion: 'contenido_descartado', ...quien, detalle: { documento: clave } });
+    return Astro.redirect(`/contenido/${clave}?ok=descartado`, 303);
+  }
+
+  // Sin JS, las fotos elegidas de la galería llegan con el formulario ("_subir:<tipo>:<ruta>").
+  for (const [k, v] of [...envio.entries()]) {
+    if (!k.startsWith('_subir:') || !(v instanceof File) || v.size === 0) continue;
+    const [, tipo, rutaCampo] = k.split(':');
+    if (!rutaCampo) continue;
+    const r = await subirFoto(v, s.usuario.id);
+    if (r.ok) {
+      envio.set(rutaCampo, tipo === 'medio' ? `foto:${r.archivo}` : r.archivo);
+      await registrar({ accion: 'medio_subido', ...quien, detalle: { archivo: r.archivo, bytes: v.size } });
+    } else {
+      errorSubida = r.mensaje;
+      await registrar({ accion: 'medio_rechazado', ...quien, detalle: { motivo: r.mensaje, bytes: v.size } });
+    }
+  }
+
+  datos = completar(leerFormulario(formulario.campos, envio));
+  const op = leerOperacion(String(envio.get('_op') ?? ''));
+  if (op) {
+    enfocar = aplicarOperacion(formulario.campos, datos, op);
+    sinGuardar = true;
+  } else if (errorSubida) {
+    sinGuardar = true;
+    Astro.response.status = 400;
+  } else {
+    const r = await guardarBorrador(clave, datos, revision, s.usuario.id);
+    if (r.ok) {
+      await registrar({ accion: 'contenido_guardado', ...quien, detalle: { documento: clave, revision: r.revision } });
+      return Astro.redirect(`/contenido/${clave}?ok=guardado`, 303);
+    }
+    sinGuardar = true;
+    if (r.motivo === 'conflicto') {
+      conflicto = true;
+      Astro.response.status = 409;
+    } else {
+      problemas = r.problemas;
+      Astro.response.status = 400;
+    }
+  }
+}
+
+const porRuta = (lista: Problemas) => lista.reduce<Record<string, string[]>>((m, p) => ((m[p.ruta] ??= []).push(p.mensaje), m), {});
+const errores = porRuta(problemas);
+const avisos = porRuta(archivosQueFaltan(datos));
+const vistaPrevia = `/vista-previa${formulario.pagina === '/' ? '' : formulario.pagina}`;
+// Una hoja por bloque: los campos sueltos seguidos comparten hoja; cada lista o grupo tiene la suya.
+const hojas: { sola: boolean; campos: Campo[] }[] = [];
+for (const campo of formulario.campos) {
+  const sola = campo.tipo === 'lista' || campo.tipo === 'grupo' || campo.tipo === 'textos';
+  const ultima = hojas.at(-1);
+  if (!sola && ultima && !ultima.sola) ultima.campos.push(campo);
+  else hojas.push({ sola, campos: [campo] });
+}
+const conBorrador = actual.revision > 0;
+const subidas = await fotosSubidas();
+const base = baseMedios();
+const aviso: Aviso | null = conflicto
+  ? { tipo: 'error', texto: 'No se guardó: alguien más cambió esta sección mientras la editabas.' }
+  : problemas.length > 0
+    ? { tipo: 'error', texto: problemas.length === 1 ? 'No se guardó: hay 1 campo por revisar (marcado en rojo).' : `No se guardó: hay ${problemas.length} campos por revisar (marcados en rojo).` }
+    : errorSubida ? { tipo: 'error', texto: `No se guardó: ${errorSubida}` } : null;
+---
+<Panel titulo={`${formulario.titulo} · Contenido`} modo="hoja" aviso={aviso}>
+  <div class="hojas">
+    <header class="hoja">
+      <div class="hoja__arriba">
+        <a class="circulo circulo--arena circulo--md" href="/contenido"><Icono nombre="atras" /><span class="sr-only">Volver a Contenido</span></a>
+        <a class="pildora-suave" href={vistaPrevia} target="_blank" rel="noopener"><Icono nombre="ojo" />Vista previa<span class="sr-only"> del borrador guardado (se abre en una pestaña nueva)</span></a>
+      </div>
+      <p class="hoja__meta hoja__meta--arriba">{formulario.grupo} | {conBorrador ? 'Borrador sin publicar' : 'Igual que lo publicado'}</p>
+      <h1 class="hoja__titulo">{formulario.titulo}</h1>
+      <p class="hoja__bajada">{formulario.descripcion}</p>
+      {conBorrador && <p class="texto-sm apagado hoja__estado">Guardado el {fechaHora(actual.actualizado)} · todavía no está publicado.</p>}
+    </header>
+
+    {conflicto && (
+      <Alerta tipo="error">
+        Alguien más guardó este documento mientras lo editabas. Para no borrar su trabajo no guardamos el tuyo:
+        copia lo que cambiaste, <a href={`/contenido/${clave}`}>abre la versión más reciente</a> y vuelve a hacer tus cambios.
+      </Alerta>
+    )}
+    {problemas.length > 0 && (
+      <Alerta tipo="error">
+        No se guardó: {problemas.length === 1 ? 'hay 1 campo por revisar' : `hay ${problemas.length} campos por revisar`}.
+        {problemas.some((p) => !p.ruta) && <ul class="problemas">{problemas.filter((p) => !p.ruta).map((p) => <li>{p.mensaje}</li>)}</ul>}
+      </Alerta>
+    )}
+    {errorSubida && <Alerta tipo="error">{errorSubida}</Alerta>}
+
+    <form method="post" class="editor hojas" enctype="multipart/form-data" novalidate data-un-envio data-sin-guardar={sinGuardar ? '' : undefined}>
+      <Csrf />
+      <input type="hidden" name="_revision" value={revision} />
+      <!-- Enter en un campo de texto guarda (es el primer botón del formulario), no mueve elementos. -->
+      <button type="submit" name="accion" value="guardar" hidden>Guardar</button>
+      {hojas.map((h) => (
+        <div class:list={['hoja', 'pila', h.sola && 'hoja--bloque']}>
+          <CamposDoc campos={h.campos} datos={datos} errores={errores} avisos={avisos} enfocar={enfocar} subidas={subidas} baseMedios={base} />
+        </div>
+      ))}
+      <div class="dock" data-dock>
+        <p class="dock__estado"><span class="dock__punto" aria-hidden="true"></span><span data-dock-estado aria-live="polite">{sinGuardar ? 'Cambios sin guardar' : conBorrador ? 'Borrador guardado' : 'Sin cambios'}</span></p>
+        <div class="dock__botones">
+          <button type="submit" name="accion" value="descartar" class="dock__boton dock__boton--suave" data-abrir="confirmar-descartar" disabled={!conBorrador}><Icono nombre="deshacer" /><span>Descartar</span></button>
+          <button type="submit" name="accion" value="guardar" class="dock__boton dock__boton--principal"><Icono nombre="check" /><span class="dock__guardar">Guardar<span class="dock__largo"> borrador</span></span><span class="dock__guardado">Guardado</span></button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  {conBorrador && (
+    <dialog id="confirmar-descartar" class="dialogo" aria-labelledby="confirmar-descartar-titulo">
+      <form method="post" class="pila">
+        <Csrf />
+        <input type="hidden" name="accion" value="descartar" />
+        <h2 id="confirmar-descartar-titulo" class="titulo titulo--sm">¿Descartar los cambios?</h2>
+        <p>{formulario.titulo} queda igual que en la página publicada. Lo que guardaste en el borrador se pierde.</p>
+        <div class="acciones">
+          <button type="submit" class="boton boton--peligro">Sí, descartar</button>
+          <button type="button" class="boton boton--fantasma" data-cerrar autofocus>Cancelar</button>
+        </div>
+      </form>
+    </dialog>
+  )}
+</Panel>

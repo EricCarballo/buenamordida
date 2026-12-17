@@ -1,0 +1,220 @@
+---
+// Dibuja los campos de un documento a partir de su descripción (lib/formularios.ts). Se llama a sí
+// mismo para grupos y listas. Cada campo lleva su <label>, su ayuda y su error enlazados.
+import { Image } from 'astro:assets';
+import type { Campo } from '../lib/formularios';
+import { AYUDA_FORMATO, idCampo } from '../lib/formularios';
+import { CARPETAS, MEDIOS, medio } from '../lib/medios';
+import Icono from './Icono.astro';
+import { anchosDe, leerSubida, urlSubida } from '../../../contenido/subidas';
+
+interface Props {
+  campos: Campo[];
+  datos: Record<string, unknown>;
+  prefijo?: string;
+  /** Errores por ruta ("elementos.2.nombre"). */
+  errores: Record<string, string[]>;
+  avisos: Record<string, string[]>;
+  /** Ruta del elemento que acaba de cambiar (se abre y recibe el foco). */
+  enfocar?: string | null;
+  /** Fotos subidas a R2 que se pueden volver a elegir. */
+  subidas?: { archivo: string; nombre: string }[];
+  /** Base de las URLs de las fotos subidas (dominio del bucket o /medios). */
+  baseMedios?: string;
+}
+const { campos, datos, prefijo = '', errores, avisos, enfocar = null, subidas = [], baseMedios = '/medios' } = Astro.props;
+const miniaturaDe = (archivo: string) => {
+  const s = leerSubida(archivo);
+  return s ? urlSubida(baseMedios, s.id, anchosDe(s.ancho)[0]!) : null;
+};
+
+const valor = (c: string) => datos?.[c];
+const texto = (c: string) => (typeof valor(c) === 'string' ? (valor(c) as string) : '');
+const describe = (id: string, ayuda?: string, error?: unknown, aviso?: unknown) =>
+  [ayuda && `${id}-ayuda`, error && `${id}-error`, aviso && `${id}-aviso`].filter(Boolean).join(' ') || undefined;
+const conError = (ruta: string) => Object.keys(errores).some((r) => r === ruta || r.startsWith(`${ruta}.`));
+const fotos = MEDIOS.filter((m) => m.tipo === 'foto');
+const carpetas = (lista: typeof MEDIOS) => [...new Set(lista.map((m) => m.carpeta))];
+const nombreCarpeta = (c: string) => CARPETAS[c] ?? c;
+const nombreArchivo = (a: string) => a.split('/').slice(1).join('/');
+---
+{campos.map((c) => {
+  const ruta = prefijo + c.clave;
+  const id = idCampo(ruta);
+  const error = errores[ruta]?.join(' ');
+  const aviso = avisos[ruta]?.join(' ');
+
+  if (c.tipo === 'linea') return (
+    <div class="campo" data-error={error ? '' : undefined}>
+      <label for={id}>{c.etiqueta}</label>
+      {c.ayuda && <p class="campo__ayuda" id={`${id}-ayuda`}>{c.ayuda}</p>}
+      <div class="campo__control">
+        <input id={id} name={ruta} type="text" value={texto(c.clave)} maxlength={c.max + 50} inputmode={c.teclado} autocomplete="off" spellcheck={c.teclado ? 'false' : undefined} aria-describedby={describe(id, c.ayuda, error)} aria-invalid={error ? 'true' : undefined} />
+      </div>
+      {error && <p class="campo__error" id={`${id}-error`}>{error}</p>}
+    </div>
+  );
+
+  if (c.tipo === 'texto' || c.tipo === 'renglones' || c.tipo === 'rico') {
+    const filas = c.tipo === 'renglones' ? Math.max(c.renglones, 2) : (c.filas ?? 4);
+    return (
+      <div class:list={['campo', { 'campo--rico': c.tipo === 'rico' }]} data-error={error ? '' : undefined}>
+        <label for={id}>{c.etiqueta}</label>
+        {c.ayuda && <p class="campo__ayuda" id={`${id}-ayuda`}>{c.ayuda}</p>}
+        <div class="campo__control">
+          <textarea id={id} name={ruta} rows={filas} maxlength={c.max + 200} aria-describedby={describe(id, c.ayuda, error)} aria-invalid={error ? 'true' : undefined}>{texto(c.clave)}</textarea>
+        </div>
+        {error && <p class="campo__error" id={`${id}-error`}>{error}</p>}
+        {c.tipo === 'rico' && (
+          <details class="formato">
+            <summary>Cómo dar formato</summary>
+            <dl>
+              {AYUDA_FORMATO.filter(([m]) => !c.enLinea || !/^(###|-|>|\[\[)/.test(m)).map(([marca, que]) => <div><dt><code>{marca}</code></dt><dd>{que}</dd></div>)}
+            </dl>
+          </details>
+        )}
+      </div>
+    );
+  }
+
+  if (c.tipo === 'casilla') return (
+    <div class="casilla">
+      <input id={id} name={ruta} type="checkbox" value="si" checked={valor(c.clave) === true} aria-describedby={c.ayuda ? `${id}-ayuda` : undefined} />
+      <label for={id}>{c.etiqueta}</label>
+      {c.ayuda && <p class="campo__ayuda" id={`${id}-ayuda`}>{c.ayuda}</p>}
+    </div>
+  );
+
+  if (c.tipo === 'foto' || c.tipo === 'medio') {
+    const actual = texto(c.clave);
+    const tipoActual = c.tipo === 'medio' && valor(c.claveTipo) === 'video' ? 'video' : 'foto';
+    const opciones = c.tipo === 'foto' ? fotos : MEDIOS;
+    const elegido = actual ? medio(actual, tipoActual) : undefined;
+    const miniatura = tipoActual === 'foto' ? miniaturaDe(actual) : null;
+    const subidaElegida = miniatura ? subidas.find((x) => x.archivo === actual) : undefined;
+    const valorSubida = (archivo: string) => (c.tipo === 'medio' ? `foto:${archivo}` : archivo);
+    const valorDe = (m: { archivo: string; tipo: string }) => (c.tipo === 'medio' ? `${m.tipo}:${m.archivo}` : m.archivo);
+    const valorActual = c.tipo === 'medio' ? `${tipoActual}:${actual}` : actual;
+    return (
+      <div class="campo campo--medio" data-error={error ? '' : undefined}>
+        <label for={id}>{c.etiqueta}</label>
+        {c.ayuda && <p class="campo__ayuda" id={`${id}-ayuda`}>{c.ayuda}</p>}
+        <div class="medio">
+          <div class="medio__vista" aria-hidden="true" data-medio-vista>
+            {miniatura ? <img src={miniatura} alt="" width="160" height="160" loading="lazy" decoding="async" /> : elegido?.imagen ? <Image src={elegido.imagen} alt="" width={160} densities={[1, 2]} /> :
+              elegido?.tipo === 'video' ? <span class="medio__vacio">Video</span> : <span class="medio__vacio">{actual ? 'Falta el archivo' : 'Sin foto'}</span>}
+          </div>
+          <div class="campo__control">
+            <select id={id} name={ruta} aria-describedby={describe(id, c.ayuda, error, aviso)} aria-invalid={error ? 'true' : undefined}>
+              {(c.tipo === 'foto' && c.opcional) ? <option value="" selected={!actual}>Sin foto</option> : <option value="" selected={!actual}>Elige un archivo…</option>}
+              {actual && !elegido && !miniatura && <option value={valorActual} selected>{actual} (todavía no existe)</option>}
+              {miniatura && !subidaElegida && <option value={valorActual} selected>Foto subida</option>}
+              {subidas.length > 0 && (
+                <optgroup label="Fotos subidas" data-subidas>
+                  {subidas.map((x) => <option value={valorSubida(x.archivo)} selected={x.archivo === actual && tipoActual === 'foto'}>{x.nombre}</option>)}
+                </optgroup>
+              )}
+              {carpetas(opciones).map((carpeta) => (
+                <optgroup label={nombreCarpeta(carpeta)}>
+                  {opciones.filter((m) => m.carpeta === carpeta).map((m) => (
+                    <option value={valorDe(m)} selected={m.archivo === actual && m.tipo === tipoActual}>{nombreArchivo(m.archivo)}{c.tipo === 'medio' && m.tipo === 'video' ? ' (video)' : ''}</option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </div>
+        </div>
+        <div class="subir" data-subir={c.tipo} data-para={id}>
+          <input class="subir__input" type="file" id={`${id}-subir`} name={`_subir:${c.tipo}:${ruta}`} accept="image/jpeg,image/png,image/webp,image/avif" aria-describedby={`${id}-subir-ayuda`} />
+          <label class="subir__boton" for={`${id}-subir`}><Icono nombre="galeria" /><span>Subir de tu galería</span></label>
+          <p class="subir__ayuda" id={`${id}-subir-ayuda`} data-subir-estado>JPG, PNG o WebP de hasta 5 MB.</p>
+          <div class="subir__barra" hidden data-subir-barra><span></span></div>
+        </div>
+        {error && <p class="campo__error" id={`${id}-error`}>{error}</p>}
+        {aviso && <p class="campo__aviso" id={`${id}-aviso`}>{aviso}</p>}
+      </div>
+    );
+  }
+
+  if (c.tipo === 'grupo') return (
+    <fieldset class="grupo">
+      <legend>{c.etiqueta}</legend>
+      <div class="pila">
+        <Astro.self campos={c.campos} datos={(valor(c.clave) ?? {}) as Record<string, unknown>} prefijo={`${ruta}.`} errores={errores} avisos={avisos} enfocar={enfocar} subidas={subidas} baseMedios={baseMedios} />
+      </div>
+    </fieldset>
+  );
+
+  if (c.tipo === 'textos') {
+    const lista = Array.isArray(valor(c.clave)) ? (valor(c.clave) as unknown[]) : [];
+    return (
+      <fieldset class="grupo" aria-describedby={error ? `${id}-error` : undefined}>
+        <legend>{c.etiqueta}</legend>
+        {c.ayuda && <p class="campo__ayuda">{c.ayuda}</p>}
+        <div class="rejilla rejilla--3">
+          {Array.from({ length: c.cantidad }, (_, i) => {
+            const r = `${ruta}.${i}`;
+            const e = errores[r]?.join(' ');
+            return (
+              <div class="campo" data-error={e ? '' : undefined}>
+                <label for={idCampo(r)}>{c.etiqueta.replace(/s$/, '')} {i + 1}</label>
+                <div class="campo__control">
+                  <input id={idCampo(r)} name={r} type="text" value={typeof lista[i] === 'string' ? (lista[i] as string) : ''} maxlength={c.max + 50} autocomplete="off" aria-describedby={e ? `${idCampo(r)}-error` : undefined} aria-invalid={e ? 'true' : undefined} />
+                </div>
+                {e && <p class="campo__error" id={`${idCampo(r)}-error`}>{e}</p>}
+              </div>
+            );
+          })}
+        </div>
+        {error && <p class="campo__error" id={`${id}-error`}>{error}</p>}
+      </fieldset>
+    );
+  }
+
+  if (c.tipo === 'lista') {
+    const lista = (Array.isArray(valor(c.clave)) ? valor(c.clave) : []) as Record<string, unknown>[];
+    // Con textos largos o muchos elementos, cada uno empieza cerrado (menos el que tiene errores).
+    const plegados = c.campos.some((x) => x.tipo === 'rico') || lista.length > 6;
+    const etiquetaResumen = c.campos.find((x) => x.clave === c.resumen)?.etiqueta.toLowerCase() ?? 'título';
+    return (
+      <fieldset class="lista" id={id} data-enfocar={enfocar === ruta ? '' : undefined} tabindex={enfocar === ruta ? -1 : undefined}>
+        <legend>{c.etiqueta} <span class="insignia">{lista.length}</span></legend>
+        {c.ayuda && <p class="campo__ayuda">{c.ayuda}</p>}
+        {error && <p class="campo__error" id={`${id}-error`}>{error}</p>}
+        <input type="hidden" name={`${ruta}.__n`} value={lista.length} />
+        {lista.length > 0 ? (
+          <ol class="lista__elementos" role="list">
+            {lista.map((el, i) => {
+              const r = `${ruta}.${i}`;
+              const resumen = typeof el?.[c.resumen] === 'string' ? (el[c.resumen] as string).trim() : '';
+              const abierto = !plegados || enfocar === r || conError(r);
+              return (
+                <li class="elemento">
+                  <details open={abierto} id={idCampo(r)}>
+                    <summary data-enfocar={enfocar === r ? '' : undefined}>
+                      <span class="elemento__numero" aria-hidden="true">{i + 1}</span>
+                      <span class="elemento__titulo"><span class="sr-only">{c.singular} {i + 1}: </span>{resumen || `Sin ${etiquetaResumen}`}</span>
+                      {conError(r) && <span class="insignia insignia--error">Revisar</span>}
+                    </summary>
+                    <div class="elemento__cuerpo pila">
+                      <Astro.self campos={c.campos} datos={el ?? {}} prefijo={`${r}.`} errores={errores} avisos={avisos} enfocar={enfocar} subidas={subidas} baseMedios={baseMedios} />
+                      <div class="elemento__botones">
+                        <button type="submit" name="_op" value={`subir:${r}`} class="circulo" disabled={i === 0}><Icono nombre="subir" /><span class="sr-only">Subir {c.singular} {i + 1}</span></button>
+                        <button type="submit" name="_op" value={`bajar:${r}`} class="circulo" disabled={i === lista.length - 1}><Icono nombre="bajar" /><span class="sr-only">Bajar {c.singular} {i + 1}</span></button>
+                        <button type="submit" name="_op" value={`quitar:${r}`} data-aviso={`Quitamos ${c.singular} ${i + 1}. Guarda el borrador para confirmarlo.`} class="circulo circulo--peligro elemento__quitar" disabled={lista.length <= c.min}><Icono nombre="quitar" /><span class="sr-only">Quitar {c.singular} {i + 1}</span></button>
+                      </div>
+                    </div>
+                  </details>
+                </li>
+              );
+            })}
+          </ol>
+        ) : <p class="apagado">Todavía no hay ninguno.</p>}
+        <div class="acciones">
+          <button type="submit" name="_op" value={`agregar:${ruta}`} data-aviso={`Listo: ${c.singular} nuevo al final de la lista. Llénalo y guarda.`} class="agregar" disabled={lista.length >= c.max}><span class="circulo circulo--tinta" aria-hidden="true"><Icono nombre="mas" /></span>Agregar {c.singular}</button>
+        </div>
+      </fieldset>
+    );
+  }
+  return null;
+})}

@@ -7,5 +7,7 @@ declare namespace App {
     userAgent: string;
     /** Token CSRF de la página de login (antes de tener sesión). */
     csrfLogin: string;
+    /** Solo en la vista previa: lo que leen los componentes de la landing. */
+    landing: import('../../contenido/landing').DatosLanding;
   }
 }

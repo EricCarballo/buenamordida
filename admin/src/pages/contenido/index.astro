@@ -1,0 +1,114 @@
+---
+// Contenido de la landing: un documento por sección o página. Arriba, qué falta por hacer; los chips
+// filtran la lista (una sección a la vez) para no tener que bajar hasta el final.
+import Panel from '../../layouts/Panel.astro';
+import Icono from '../../componentes/Icono.astro';
+import { exigir, esOwner } from '../../servidor/autorizacion';
+import { borradores, pendientesDePublicar, ultimaPublicacion, validarDocumento } from '../../servidor/contenido';
+import { FORMULARIOS, GRUPOS } from '../../lib/formularios';
+import { archivosQueFaltan } from '../../lib/medios';
+import { CLAVES, type ClaveDocumento, type Sitio } from '../../../../contenido/esquema';
+import { marcadoresPendientes } from '../../../../contenido/landing';
+import { fechaHora, hace } from '../../lib/formato';
+
+const s = await exigir(Astro);
+if (s instanceof Response) return s;
+
+const [todos, pendientes, pub] = await Promise.all([borradores(), pendientesDePublicar(), ultimaPublicacion()]);
+const conCambios = new Set(pendientes);
+
+interface Estado { errores: number; datos: number; fotos: number; pendiente: boolean }
+const estados = Object.fromEntries(CLAVES.map((c) => {
+  const datos = todos[c].datos;
+  const v = validarDocumento(c, datos);
+  return [c, {
+    errores: v.ok ? 0 : v.problemas.length,
+    datos: marcadoresPendientes(datos as Sitio).length,
+    fotos: archivosQueFaltan(datos).length,
+    pendiente: conCambios.has(c),
+  } satisfies Estado];
+})) as Record<ClaveDocumento, Estado>;
+const porRevisar = CLAVES.filter((c) => { const e = estados[c]; return e.errores + e.datos + e.fotos > 0 || e.pendiente; });
+const suma = (k: 'errores' | 'datos' | 'fotos') => CLAVES.reduce((n, c) => n + estados[c][k], 0);
+const totales = { errores: suma('errores'), datos: suma('datos'), fotos: suma('fotos'), pendientes: pendientes.length };
+const plural = (n: number, uno: string, varios: string) => (n === 1 ? `1 ${uno}` : `${n} ${varios}`);
+
+/** Lo más importante que falta en una sección, para el lado derecho de su fila. */
+function lado(c: ClaveDocumento): { texto: string; clase: string } {
+  const e = estados[c];
+  if (e.errores) return { texto: plural(e.errores, 'campo por revisar', 'campos por revisar'), clase: 'fila__lado--error' };
+  if (e.datos) return { texto: plural(e.datos, 'dato por llenar', 'datos por llenar'), clase: 'fila__lado--aviso' };
+  if (e.fotos) return { texto: plural(e.fotos, 'foto falta', 'fotos faltan'), clase: 'fila__lado--aviso' };
+  if (e.pendiente) return { texto: todos[c].actualizado ? `Sin publicar · ${hace(todos[c].actualizado!)}` : 'Sin publicar', clase: '' };
+  return { texto: 'Listo', clase: 'fila__lado--listo' };
+}
+const listo = (c: ClaveDocumento) => { const e = estados[c]; return !e.errores && !e.datos && !e.fotos && !e.pendiente; };
+const paneles = [
+  ...(porRevisar.length ? [{ id: 'revisar', titulo: 'Por revisar', claves: porRevisar }] : []),
+  ...GRUPOS.map((g, i) => ({ id: `grupo-${i}`, titulo: g, claves: CLAVES.filter((c) => FORMULARIOS[c].grupo === g) })),
+];
+---
+<Panel titulo="Contenido">
+  <section class="resumen" aria-labelledby="que-falta">
+    <h2 id="que-falta" class="resumen__titulo">{porRevisar.length ? 'Qué falta' : 'Todo listo'}</h2>
+    {porRevisar.length ? (
+      <ul class="resumen__datos" role="list">
+        {totales.errores > 0 && <li class="resumen__dato resumen__dato--error"><strong>{totales.errores}</strong><span>{totales.errores === 1 ? 'campo por revisar' : 'campos por revisar'}</span></li>}
+        {totales.datos > 0 && <li class="resumen__dato resumen__dato--aviso"><strong>{totales.datos}</strong><span>{totales.datos === 1 ? 'dato por llenar' : 'datos por llenar'}</span></li>}
+        {totales.fotos > 0 && <li class="resumen__dato resumen__dato--aviso"><strong>{totales.fotos}</strong><span>{totales.fotos === 1 ? 'foto que falta' : 'fotos que faltan'}</span></li>}
+        {totales.pendientes > 0 && <li class="resumen__dato"><strong>{totales.pendientes}</strong><span>{totales.pendientes === 1 ? 'sección sin publicar' : 'secciones sin publicar'}</span></li>}
+      </ul>
+    ) : <p class="apagado">Todas las secciones están completas y publicadas.</p>}
+    <p class="resumen__pie apagado texto-sm">
+      Lo que guardas queda como borrador hasta que se publica.{' '}
+      {pub ? <>Última publicación: {fechaHora(pub.creada)}{pub.nombre && <> por {pub.nombre}.</>}</> : 'Todavía no hay ninguna publicación.'}
+    </p>
+    <div class="resumen__acciones">
+      <a class="pildora-suave pildora-suave--blanca" href="/vista-previa" target="_blank" rel="noopener"><Icono nombre="ojo" />Vista previa<span class="sr-only"> del borrador (se abre en una pestaña nueva)</span></a>
+      {esOwner(s) && (
+        <a class="boton-tinta" href="/publicar"><Icono nombre="publicar" />Publicar
+          {pendientes.length > 0 && <span class="boton-tinta__numero">{pendientes.length}<span class="sr-only"> {pendientes.length === 1 ? 'sección sin publicar' : 'secciones sin publicar'}</span></span>}
+        </a>
+      )}
+    </div>
+  </section>
+
+  <ul class="chips" role="list" aria-label="Mostrar">
+    {paneles.map((p) => (
+      <li><a class="chip" href={`#${p.id}`} data-filtro={p.id} aria-controls={p.id}>
+        {p.id === 'revisar' && <Icono nombre="alerta" />}{p.titulo}
+        {p.id === 'revisar' ? <span class="chip__numero">{p.claves.length}</span> : (() => {
+          const n = p.claves.filter((c) => !listo(c)).length;
+          return n > 0 && <span class="chip__numero" aria-label={`${n} por revisar`}>{n}</span>;
+        })()}
+      </a></li>
+    ))}
+  </ul>
+
+  {paneles.map((p) => (
+    <section class="bloque panel" id={p.id} data-panel={p.id} aria-labelledby={`${p.id}-titulo`}>
+      <h2 id={`${p.id}-titulo`} class="titulo titulo--sm bloque__titulo">{p.titulo}</h2>
+      <ul class="filas" role="list">
+        {p.claves.map((c) => {
+          const l = lado(c);
+          const ok = listo(c);
+          return (
+            <li>
+              <a class:list={['fila', 'fila--compacta', ok && 'fila--neutra']} href={`/contenido/${c}`}>
+                <span class:list={['fila__caja', ok && 'fila__caja--hecha', !ok && l.clase === 'fila__lado--error' && 'fila__caja--error', !ok && l.clase === 'fila__lado--aviso' && 'fila__caja--aviso']} aria-hidden="true">
+                  {ok ? <Icono nombre="check" /> : l.clase ? <Icono nombre="alerta" /> : null}
+                </span>
+                <span class="fila__cuerpo">
+                  <span class="fila__titulo">{FORMULARIOS[c].titulo}</span>
+                  <span class="fila__detalle">{FORMULARIOS[c].descripcion}</span>
+                </span>
+                <span class:list={['fila__lado', l.clase]}>{l.texto}</span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  ))}
+
+</Panel>

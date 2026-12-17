@@ -8,7 +8,7 @@ import { registrar } from './bitacora';
 
 type Ctx = Pick<APIContext, 'locals' | 'url' | 'redirect' | 'rewrite' | 'request'>;
 
-export const RUTAS_OWNER = ['/admin/bitacora'];
+export const RUTAS_OWNER = ['/bitacora', '/publicar'];
 
 export function soloOwner(ruta: string): boolean {
   return RUTAS_OWNER.some((r) => ruta === r || ruta.startsWith(`${r}/`) || ruta.startsWith(`${r}.`));
@@ -16,13 +16,13 @@ export function soloOwner(ruta: string): boolean {
 
 export async function denegar(ctx: Ctx, s: SesionActual): Promise<Response> {
   await registrar({ accion: 'acceso_denegado', usuarioId: s.usuario.id, nombre: s.usuario.nombre, ip: ctx.locals.ip, userAgent: ctx.locals.userAgent, detalle: { ruta: ctx.url.pathname, metodo: ctx.request.method } });
-  return ctx.rewrite('/admin/prohibido');
+  return ctx.rewrite('/prohibido');
 }
 
-/** owner puede todo; editor solo contenido y medios (fases siguientes). */
+/** owner puede todo; editor edita el contenido y lo ve en la vista previa, pero no publica. */
 export async function exigir(ctx: Ctx, rol: Rol = 'editor'): Promise<SesionActual | Response> {
   const s = ctx.locals.sesion;
-  if (!s || s.estado !== 'activa') return ctx.redirect('/admin/login', 303);
+  if (!s || s.estado !== 'activa') return ctx.redirect('/login', 303);
   if (rol === 'owner' && s.usuario.rol !== 'owner') return denegar(ctx, s);
   return s;
 }
