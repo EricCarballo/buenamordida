@@ -14,7 +14,16 @@ const problemas: string[] = [];
 
 async function revisar(p: Page, nombre: string, ancho: number) {
   await p.waitForLoadState('networkidle').catch(() => {});
-  await p.waitForTimeout(250);
+  await p.waitForTimeout(300);
+  // Las entradas animadas (y la transición entre páginas) deben terminar antes de medir contraste o capturar.
+  // Se excluyen las infinitas (pulsos) y la barra de tiempo de los avisos, que dura varios segundos a propósito.
+  await p.evaluate(() => Promise.all(document.getAnimations()
+    .filter((a) => {
+      const t = a.effect?.getComputedTiming();
+      const objetivo = (a.effect as KeyframeEffect | null)?.target as Element | null;
+      return t && t.iterations !== Infinity && !objetivo?.closest?.('.toast-zona');
+    })
+    .map((a) => a.finished.catch(() => {}))));
   await p.screenshot({ path: `${salida}/${nombre}-${ancho}.png`, fullPage: true });
   const r = await p.evaluate(async (codigo) => {
     if (!(window as any).axe) (0, eval)(codigo);
@@ -32,15 +41,15 @@ async function revisar(p: Page, nombre: string, ancho: number) {
 
 async function entrarEnNavegador(p: Page, c: Cuenta, ancho: number, capturar: boolean) {
   await olvidarPasoTotp(c.nombre);
-  await p.goto(`${URL_BASE}/admin/login`);
+  await p.goto(`${URL_BASE}/login`);
   if (capturar) await revisar(p, 'login', ancho);
   await p.fill('#usuario', c.nombre);
   await p.fill('#contrasena', c.contrasena);
   await p.waitForFunction(() => (document.querySelector('input[name="cf-turnstile-response"]') as HTMLInputElement | null)?.value, null, { timeout: 30_000 });
-  await Promise.all([p.waitForURL('**/admin/login/verificar'), p.click('button[type="submit"]')]);
+  await Promise.all([p.waitForURL('**/login/verificar'), p.click('button[type="submit"]')]);
   if (capturar) await revisar(p, 'verificar', ancho);
   await p.fill('#codigo', codigoTotp(c));
-  await Promise.all([p.waitForURL('**/admin?**'), p.click('form[data-un-envio] button[type="submit"]')]);
+  await Promise.all([p.waitForURL(/\/\?ok=bienvenida/), p.click('form[data-un-envio] button[type="submit"]')]);
 }
 
 const { owner, editor } = await prepararCuentas();
@@ -55,7 +64,7 @@ try {
     p.on('pageerror', (e) => problemas.push(`error JS ${ancho}: ${e.message}`));
 
     // Error de login con mensaje genérico.
-    await p.goto(`${URL_BASE}/admin/login`);
+    await p.goto(`${URL_BASE}/login`);
     await p.fill('#usuario', 'prueba-nadie');
     await p.fill('#contrasena', 'una-contrasena-equivocada');
     await p.waitForFunction(() => (document.querySelector('input[name="cf-turnstile-response"]') as HTMLInputElement | null)?.value, null, { timeout: 30_000 });
@@ -66,20 +75,53 @@ try {
 
     await entrarEnNavegador(p, owner, ancho, true);
     await revisar(p, 'inicio', ancho);
-    for (const [nombre, ruta] of [['cuenta', '/admin/cuenta'], ['bitacora', '/admin/bitacora'], ['styleguide', '/admin/styleguide'], ['no-existe', '/admin/no-existe']] as const) {
+    // Perfil y salir viven juntos en el menú de la cuenta.
+    await p.click('button.avatar');
+    await p.waitForSelector('#menu-cuenta:popover-open');
+    await revisar(p, 'menu-cuenta', ancho);
+    if (!(await p.isVisible('#menu-cuenta .menu__opcion--salir'))) problemas.push(`menu ${ancho}: no se ve Salir`);
+    await p.keyboard.press('Escape');
+    // Guardar sin hacer scroll: el dock está a la vista al abrir una sección larga.
+    await p.goto(`${URL_BASE}/contenido/menu`);
+    const dock = await p.evaluate(async () => { await Promise.all(document.querySelector('[data-dock]')?.getAnimations().filter((x) => x.effect?.getComputedTiming().iterations !== Infinity).map((x) => x.finished) ?? []); const b = document.querySelector('[data-dock] .dock__boton--principal')?.getBoundingClientRect(); return b ? b.bottom <= innerHeight && b.top >= 0 : false; });
+    if (!dock) problemas.push(`dock ${ancho}: Guardar no está a la vista`);
+    for (const [nombre, ruta] of [['cuenta', '/cuenta'], ['bitacora', '/bitacora'], ['styleguide', '/styleguide'], ['no-existe', '/no-existe'],
+      ['contenido', '/contenido'], ['contenido-negocio', '/contenido/negocio'], ['contenido-portada', '/contenido/portada'],
+      ['contenido-eventos', '/contenido/eventos'], ['contenido-privacidad', '/contenido/privacidad'], ['contenido-cookies', '/contenido/cookies'],
+      ['publicar', '/publicar'], ['vista-previa', '/vista-previa'], ['vista-previa-cookies', '/vista-previa/politica-de-cookies']] as const) {
       await p.goto(`${URL_BASE}${ruta}`);
       await revisar(p, nombre, ancho);
     }
+    // Listas: agregar un elemento (con JS el formulario se reemplaza sin recargar) y que el foco llegue al nuevo.
+    await p.goto(`${URL_BASE}/contenido/preguntas`);
+    const antes = Number(await p.inputValue('input[name="elementos.__n"]'));
+    await p.click('button[value="agregar:elementos"]');
+    await p.waitForFunction((n) => Number((document.querySelector('input[name="elementos.__n"]') as HTMLInputElement | null)?.value) === n + 1, antes, { timeout: 10_000 })
+      .catch(() => problemas.push(`lista ${ancho}: agregar no cambió el formulario`));
+    await p.waitForTimeout(400);
+    if (!(await p.$eval('[data-toast-zona]', (z) => /nuevo al final/.test(z.textContent ?? '')))) problemas.push(`lista ${ancho}: no avisó que agregó`);
+    const enfocado = await p.evaluate(() => document.activeElement?.closest('details')?.id ?? document.activeElement?.tagName);
+    if (!String(enfocado).startsWith('c-elementos-')) problemas.push(`lista ${ancho}: el foco quedó en ${enfocado}`);
+    await revisar(p, 'contenido-agregar', ancho);
+    // Enter en un campo guarda (no sube ni quita elementos).
+    await p.goto(`${URL_BASE}/contenido/cierre`);
+    // Sin cambios "Guardar" está apagado (no se puede guardar dos veces lo mismo).
+    if (!(await p.isDisabled('[data-dock] .dock__boton--principal'))) problemas.push(`dock ${ancho}: Guardar activo sin cambios`);
+    await p.focus('#c-titulo');
+    await p.keyboard.type('x');
+    await p.keyboard.press('Backspace');
+    if (await p.isDisabled('[data-dock] .dock__boton--principal')) problemas.push(`dock ${ancho}: Guardar no se activó al editar`);
+    await Promise.all([p.waitForURL('**/contenido/cierre?ok=guardado'), p.keyboard.press('Enter')]).catch(() => problemas.push(`enter ${ancho}: Enter no guardó (${p.url()})`));
     // Flujo de 2FA: paso 1 (código actual) → paso 2 (QR).
     await olvidarPasoTotp(owner.nombre);
-    await p.goto(`${URL_BASE}/admin/cuenta/2fa`);
+    await p.goto(`${URL_BASE}/cuenta/2fa`);
     await revisar(p, '2fa-paso1', ancho);
     await p.fill('#codigo', codigoTotp(owner));
     await p.click('form[data-un-envio] button[type="submit"]');
     await p.waitForSelector('img.qr');
     await revisar(p, '2fa-paso2', ancho);
     // Toast con medalla.
-    await p.goto(`${URL_BASE}/admin/styleguide?ok=prueba`);
+    await p.goto(`${URL_BASE}/styleguide?ok=prueba`);
     await p.waitForSelector('.toast');
     await p.screenshot({ path: `${salida}/toast-${ancho}.png` });
     if (!(await p.$eval('[data-toast-zona]', (z) => z.textContent?.includes('Guardado')))) problemas.push(`toast ${ancho}: no se anunció`);
@@ -94,7 +136,7 @@ try {
     const p2 = await ctx2.newPage();
     p2.on('pageerror', (e) => problemas.push(`error JS editor ${ancho}: ${e.message}`));
     await entrarEnNavegador(p2, editor, ancho, false);
-    const r = await p2.goto(`${URL_BASE}/admin/bitacora`);
+    const r = await p2.goto(`${URL_BASE}/bitacora`);
     if (r?.status() !== 403) problemas.push(`prohibido ${ancho}: estado ${r?.status()}`);
     await revisar(p2, 'prohibido', ancho);
     await ctx2.close();
@@ -104,7 +146,7 @@ try {
   // Teclado: lo primero que recibe el foco es "Saltar al contenido" y se ve.
   const ctx = await navegador.newContext({ viewport: { width: 390, height: 844 } });
   const p = await ctx.newPage();
-  await p.goto(`${URL_BASE}/admin/login`);
+  await p.goto(`${URL_BASE}/login`);
   await p.keyboard.press('Tab');
   const primero = await p.evaluate(() => ({ texto: document.activeElement?.textContent?.trim(), top: document.activeElement?.getBoundingClientRect().top ?? -1 }));
   if (primero.texto !== 'Saltar al contenido' || primero.top < 0) problemas.push(`teclado: el primer foco es "${primero.texto}"`);
