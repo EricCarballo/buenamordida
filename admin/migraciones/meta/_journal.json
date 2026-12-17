@@ -15,6 +15,27 @@
       "when": 1797379577368,
       "tag": "0001_bitacora_inmutable",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797444635835,
+      "tag": "0002_contenido",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797444639991,
+      "tag": "0003_publicaciones_inmutables",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797526951500,
+      "tag": "0004_medios",
+      "breakpoints": true
     }
   ]
 }

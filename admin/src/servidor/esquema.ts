@@ -1,4 +1,5 @@
-// Esquema de la base de datos del panel (fase 1: acceso, sesiones y bitácora).
+// Esquema de la base de datos del panel: acceso, sesiones, bitácora (fase 1), contenido (fase 2) y
+// fotos subidas (fase 3).
 import { sql } from 'drizzle-orm';
 import { bigint, bigserial, boolean, check, index, integer, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
@@ -70,3 +71,47 @@ export const bitacora = pgTable('bitacora', {
   ip: text('ip'),
   userAgent: text('user_agent'),
 }, (t) => [index('bitacora_fecha_idx').on(t.fecha), index('bitacora_accion_idx').on(t.accion)]);
+
+// Fase 2: contenido de la landing.
+
+/** Borrador de cada documento (negocio, portada, privacidad…). Uno por clave; se guarda con revisión
+ *  para que dos personas editando a la vez no se pisen sin darse cuenta. */
+export const contenidoBorradores = pgTable('contenido_borradores', {
+  clave: text('clave').primaryKey(),
+  datos: jsonb('datos').$type<unknown>().notNull(),
+  revision: integer('revision').notNull().default(1),
+  actualizado: timestamp('actualizado', { withTimezone: true }).notNull().defaultNow(),
+  actualizadoPor: uuid('actualizado_por').references(() => usuarios.id, { onDelete: 'set null' }),
+});
+
+/** Cada publicación guarda el sitio completo. Es inmutable (trigger): restaurar crea una nueva.
+ *  La landing lee la última al compilar, con un usuario de solo lectura. */
+export const publicaciones = pgTable('publicaciones', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  creada: timestamp('creada', { withTimezone: true }).notNull().defaultNow(),
+  usuarioId: uuid('usuario_id'),
+  nombre: text('nombre'),
+  nota: text('nota'),
+  datos: jsonb('datos').$type<unknown>().notNull(),
+  versionConsentimiento: integer('version_consentimiento').notNull(),
+  /** Si salió de "Restaurar", el id de la publicación original. */
+  restauradaDe: bigint('restaurada_de', { mode: 'number' }),
+}, (t) => [check('publicaciones_version_valida', sql`${t.versionConsentimiento} >= 1`)]);
+
+/** Fotos subidas desde el panel. Los archivos viven en R2 (o en admin/.medios en local); aquí queda
+ *  el registro para volver a elegirlas. "archivo" es el valor que se guarda en el contenido. */
+export const medios = pgTable('medios', {
+  id: uuid('id').primaryKey(),
+  archivo: text('archivo').notNull().unique(),
+  /** Nombre original, limpio y recortado, solo para reconocerla en la lista. */
+  nombre: text('nombre').notNull(),
+  ancho: integer('ancho').notNull(),
+  alto: integer('alto').notNull(),
+  /** Peso del archivo original que se subió. */
+  bytes: integer('bytes').notNull(),
+  creado: timestamp('creado', { withTimezone: true }).notNull().defaultNow(),
+  subidoPor: uuid('subido_por').references(() => usuarios.id, { onDelete: 'set null' }),
+}, (t) => [
+  index('medios_creado_idx').on(t.creado),
+  check('medios_medidas_validas', sql`${t.ancho} between 1 and 1600 and ${t.alto} between 1 and 16000 and ${t.bytes} between 1 and 5242880`),
+]);
