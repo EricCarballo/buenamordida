@@ -2,17 +2,14 @@
 // Aviso de privacidad simplificado. Va junto a cada lugar donde se piden datos: hoy el sitio no
 // tiene formularios y el contacto es por WhatsApp, así que acompaña al botón principal de
 // WhatsApp. Si algún día hay un formulario, este aviso va arriba de su botón de enviar.
-import { legal } from '../../datos/legal';
-import { negocio } from '../../datos/negocio';
+import { contextoTexto } from '../../../contenido/landing';
+import { renderizarLinea } from '../../../contenido/texto';
 interface Props { class?: string }
 const { class: clase = '' } = Astro.props;
+const d = Astro.locals.landing;
+const html = renderizarLinea(d.sitio.legal.avisoSimplificado, contextoTexto(d));
 ---
-<p class:list={['aviso-simplificado', clase]}>
-  <strong>Aviso de privacidad:</strong> {legal.responsable} ({negocio.nombre}) usa los datos que nos
-  compartes por WhatsApp para cotizar, apartar la fecha y atender tu evento. La analítica del sitio es
-  opcional: puedes negarte en “Configurar cookies”. Más detalles en el
-  <a href="/aviso-de-privacidad">Aviso de privacidad integral</a>.
-</p>
+<p class:list={['aviso-simplificado', clase]} set:html={html} />
 
 <style>
   .aviso-simplificado { margin: 0; max-width: 46ch; font: 500 0.8125rem/1.45 var(--font-texto); }

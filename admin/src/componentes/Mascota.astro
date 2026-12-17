@@ -1,0 +1,15 @@
+---
+// La mascota de Buena Mordida (insignia de la landing) para estados vacíos, de error y de éxito.
+interface Props { class?: string; decorativa?: boolean; tam?: 96 | 192 | 384 }
+const { class: clase, decorativa = true, tam = 192 } = Astro.props;
+---
+<img
+  class={clase}
+  src={`/marca/insignia-${tam}.webp`}
+  srcset={`/marca/insignia-96.webp 96w, /marca/insignia-192.webp 192w, /marca/insignia-384.webp 384w`}
+  sizes="(min-width: 48rem) 120px, 96px"
+  width={tam}
+  height={tam}
+  alt={decorativa ? '' : 'Mascota de Buena Mordida'}
+  decoding="async"
+/>

@@ -1,0 +1,124 @@
+---
+// Cambiar de teléfono (reconfigurar TOTP) en 3 pasos: confirmar con el código actual, escanear el
+// nuevo y confirmar, y guardar códigos de recuperación nuevos. El secreto nuevo viaja entre pasos
+// cifrado y autenticado (AES-256-GCM, llave solo del servidor), ligado a la cuenta y con caducidad.
+import Panel from '../../layouts/Panel.astro';
+import Campo from '../../componentes/Campo.astro';
+import Csrf from '../../componentes/Csrf.astro';
+import Alerta from '../../componentes/Alerta.astro';
+import Progreso from '../../componentes/Progreso.astro';
+import { exigir } from '../../servidor/autorizacion';
+import { buscarPorId, cambiarSecretoTotp, guardarPasoTotp, regenerarCodigos, secretoTotpDe } from '../../servidor/usuarios';
+import { cifrar, descifrar } from '../../servidor/cripto';
+import { anotarIntento } from '../../servidor/limites';
+import { registrar } from '../../servidor/bitacora';
+import { nuevoSecretoTotp, qrTotp, secretoLegible, verificarTotp } from '../../servidor/totp';
+
+const s = await exigir(Astro);
+if (s instanceof Response) return s;
+const quien = { usuarioId: s.usuario.id, nombre: s.usuario.nombre, ip: Astro.locals.ip, userAgent: Astro.locals.userAgent };
+const VIGENCIA_MS = 10 * 60_000;
+const usuarioId = s.usuario.id;
+
+let paso = 1;
+let error: string | null = null;
+let pendiente = '';
+let secreto = '';
+let codigos: string[] = [];
+
+function abrirPendiente(valor: string): string | null {
+  try {
+    const d = JSON.parse(descifrar(valor)) as { s: string; u: string; exp: number };
+    return d.u === usuarioId && d.exp > Date.now() ? d.s : null;
+  } catch {
+    return null;
+  }
+}
+
+if (Astro.request.method === 'POST') {
+  const datos = await Astro.request.formData();
+  const accion = String(datos.get('accion') ?? '');
+  const codigo = String(datos.get('codigo') ?? '');
+  const usuario = await buscarPorId(s.usuario.id);
+  if (!usuario) return Astro.redirect('/login', 303);
+
+  if (accion === 'confirmar') {
+    const p = verificarTotp(secretoTotpDe(usuario), usuario.nombre, codigo, usuario.totpUltimoPaso);
+    if (p === null) {
+      await anotarIntento(Astro.locals.ip, usuario.nombre, false);
+      error = 'Ese código no es válido o ya se usó. Espera el siguiente.';
+    } else {
+      await guardarPasoTotp(usuario.id, p);
+      secreto = nuevoSecretoTotp();
+      pendiente = cifrar(JSON.stringify({ s: secreto, u: usuario.id, exp: Date.now() + VIGENCIA_MS }));
+      paso = 2;
+    }
+  } else if (accion === 'activar') {
+    pendiente = String(datos.get('pendiente') ?? '');
+    const nuevo = abrirPendiente(pendiente);
+    if (!nuevo) {
+      error = 'Pasaron más de 10 minutos. Empieza de nuevo.';
+    } else {
+      const p = verificarTotp(nuevo, usuario.nombre, codigo, 0);
+      if (p === null) {
+        secreto = nuevo;
+        paso = 2;
+        error = 'Ese código no coincide. Revisa que la hora de tu teléfono sea automática.';
+      } else {
+        await cambiarSecretoTotp(usuario.id, nuevo, p);
+        codigos = await regenerarCodigos(usuario.id);
+        await registrar({ accion: 'totp_reconfigurado', ...quien });
+        paso = 3;
+      }
+    }
+  }
+  if (error) Astro.response.status = 400;
+}
+const qr = paso === 2 ? await qrTotp(secreto, s.usuario.nombre) : '';
+const nombres = ['confirma que eres tú', 'tu teléfono nuevo', 'códigos nuevos'];
+---
+<Panel titulo="Cambiar de teléfono" encabezado="Tu teléfono">
+  <div class="cabeza">
+    <Progreso paso={paso} total={3} nombre={nombres[paso - 1]} />
+  </div>
+  {error && <Alerta tipo="error">{error}</Alerta>}
+
+  {paso === 1 && (
+    <form method="post" class="tarjeta pila" data-un-envio novalidate>
+      <Csrf />
+      <input type="hidden" name="accion" value="confirmar" />
+      <p>Primero escribe el código que muestra tu app <strong>actual</strong>.</p>
+      <Campo id="codigo" etiqueta="Código de 6 dígitos" clase="campo--codigo" requerido autocompletar="one-time-code" modoTeclado="numeric" maximo={6} />
+      <div class="acciones">
+        <button type="submit" class="boton boton--acento">Continuar</button>
+        <a class="boton boton--fantasma" href="/cuenta">Cancelar</a>
+      </div>
+    </form>
+  )}
+
+  {paso === 2 && (
+    <form method="post" class="tarjeta pila" data-un-envio novalidate>
+      <Csrf />
+      <input type="hidden" name="accion" value="activar" />
+      <input type="hidden" name="pendiente" value={pendiente} />
+      <p>En tu teléfono nuevo, abre tu app de autenticación y escanea este código.</p>
+      <img class="qr" src={qr} width="192" height="192" alt="Código QR para agregar Buena Mordida a tu app de autenticación" />
+      <p>¿No puedes escanear? Escribe esta clave en la app:</p>
+      <p class="clave-manual">{secretoLegible(secreto)}</p>
+      <Campo id="codigo" etiqueta="Código de 6 dígitos de la app nueva" clase="campo--codigo" requerido autocompletar="one-time-code" modoTeclado="numeric" maximo={6} />
+      <div class="acciones">
+        <button type="submit" class="boton boton--acento">Activar</button>
+        <a class="boton boton--fantasma" href="/cuenta">Cancelar</a>
+      </div>
+    </form>
+  )}
+
+  {paso === 3 && (
+    <div class="tarjeta pila">
+      <Alerta tipo="exito" enfocar>¡Listo! Tu app nueva quedó configurada y la anterior ya no sirve.</Alerta>
+      <p>Estos son tus nuevos códigos de recuperación. Guárdalos ahora: no se vuelven a mostrar y los anteriores ya no sirven.</p>
+      <ol class="lista-codigos" aria-label="Códigos de recuperación nuevos">{codigos.map((c) => <li>{c}</li>)}</ol>
+      <div class="acciones"><a class="boton boton--acento" href="/cuenta?ok=totp">Ya los guardé</a></div>
+    </div>
+  )}
+</Panel>

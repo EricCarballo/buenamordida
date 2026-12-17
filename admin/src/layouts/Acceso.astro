@@ -1,0 +1,37 @@
+---
+// Pantallas de acceso (login y 2FA): la foto real de la barra a sangre completa, el logo con el
+// nombre arriba al centro, el titular escalonado y los botones en píldora blanca y de vidrio.
+import Cabeza from '../componentes/Cabeza.astro';
+interface Props { titulo: string }
+const { titulo } = Astro.props;
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <Cabeza titulo={titulo} />
+  </head>
+  <body class="acceso">
+    <a class="saltar" href="#principal">Saltar al contenido</a>
+    <div class="acceso__fondo" aria-hidden="true">
+      <img
+        src="/marca/barra-800.webp"
+        srcset="/marca/barra-800.webp 800w, /marca/barra-1600.webp 1600w"
+        sizes="100vw"
+        width="800"
+        height="1067"
+        alt=""
+        fetchpriority="high"
+      />
+    </div>
+    <header class="acceso__marca">
+      <img src="/marca/insignia-192.webp" width="192" height="192" alt="" />
+      <span>Buena Mordida</span>
+    </header>
+    <main id="principal" class="acceso__panel" tabindex="-1">
+      <slot />
+    </main>
+    <script>
+      import '../lib/cliente';
+    </script>
+  </body>
+</html>

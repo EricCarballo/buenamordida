@@ -2,19 +2,21 @@
 // Pie de página corto para las páginas legales y la 404: misma franja amarilla del cierre,
 // con los enlaces legales, el contacto y el regreso al inicio.
 import EnlacesLegales from './EnlacesLegales.astro';
-import { negocio, enlaceWhatsApp } from '../../datos/negocio';
+import { enlaceWhatsApp, interpolar } from '../../../contenido/landing';
+const { sitio, ruta } = Astro.locals.landing;
+const { negocio } = sitio;
 const anio = new Date().getFullYear();
 ---
 <footer class="pie">
   <div class="contenedor pie__dentro">
     <div class="pie__fila">
-      <a class="titulo pie__marca" href="/">Buena Mordida<span class="sr-only">, ir al inicio</span></a>
-      <a class="pie__contacto" href={enlaceWhatsApp()} target="_blank" rel="noopener">
+      <a class="titulo pie__marca" href={ruta('/')}>{negocio.nombre}<span class="sr-only">, ir al inicio</span></a>
+      <a class="pie__contacto" href={enlaceWhatsApp(sitio)} target="_blank" rel="noopener">
         WhatsApp {negocio.telefono}<span class="sr-only"> (se abre en una pestaña nueva)</span>
       </a>
     </div>
     <EnlacesLegales />
-    <p class="pie__derechos">© {anio} {negocio.nombre}. Hecho con antojo en {negocio.ciudad}.</p>
+    <p class="pie__derechos">© {anio} {negocio.nombre}. {interpolar(negocio.firma, { ciudad: negocio.ciudad, estado: negocio.estado })}</p>
   </div>
 </footer>
 

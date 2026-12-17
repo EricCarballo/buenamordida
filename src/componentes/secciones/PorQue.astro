@@ -1,16 +1,17 @@
 ---
 // La frase fija que se llena de color palabra por palabra con el scroll (animaciones/frase-color.ts).
 // Al terminar, rebotan las píldoras amarillas encima. El texto completo está en el HTML desde el inicio.
+const c = Astro.locals.landing.sitio.porque;
 ---
 <section class="porque" aria-labelledby="titulo-porque" data-porque>
   <div class="porque__fijo" data-porque-fijo>
-    <h2 id="titulo-porque" class="etiqueta">Por qué agendar con nosotros</h2>
+    <h2 id="titulo-porque" class="etiqueta">{c.etiqueta}</h2>
     <div class="porque__bloque">
       <p class="frase porque__frase" data-porque-frase>
-        Llevamos la barra a tu evento y preparamos cada vasito con producto de calidad y buena actitud. Tú nada más disfruta tu fiesta.
+        {c.frase}
       </p>
-      <span class="porque__pildora porque__pildora--1" data-porque-pildora>Buena actitud</span>
-      <span class="porque__pildora porque__pildora--2" data-porque-pildora>Vasitos de calidad</span>
+      <span class="porque__pildora porque__pildora--1" data-porque-pildora>{c.pildoras[0]}</span>
+      <span class="porque__pildora porque__pildora--2" data-porque-pildora>{c.pildoras[1]}</span>
     </div>
   </div>
 </section>

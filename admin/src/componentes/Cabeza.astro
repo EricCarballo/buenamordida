@@ -1,0 +1,15 @@
+---
+// <head> común: sin recursos de terceros salvo Turnstile en el login.
+import '../estilos/panel.css';
+interface Props { titulo: string }
+const { titulo } = Astro.props;
+---
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow, noarchive" />
+<meta name="referrer" content="strict-origin-when-cross-origin" />
+<meta name="theme-color" content="#FFFCF0" />
+<meta name="color-scheme" content="light" />
+<title>{titulo} · Panel Buena Mordida</title>
+<link rel="icon" href="/marca/favicon.png" type="image/png" />
+<link rel="apple-touch-icon" href="/marca/apple-touch-icon.png" />

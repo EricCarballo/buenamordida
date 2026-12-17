@@ -2,7 +2,9 @@
 // El menú: una línea amarilla serpentea y se dibuja con el scroll; cada vasito aparece cuando la
 // línea llega a él (animaciones/linea-menu.ts). El nombre se parte con la foto, como en el diseño.
 import Foto from '../ui/Foto.astro';
-import { vasitos } from '../../datos/menu';
+import { renglones } from '../../../contenido/landing';
+const c = Astro.locals.landing.sitio.menu;
+const vasitos = c.elementos;
 
 const partir = (nombre: string) => {
   const palabras = nombre.split(' ');
@@ -13,8 +15,8 @@ const linea = 'M300 0 C 300 160, 640 120, 700 260 S 1200 380, 1150 560 S 400 640
 ---
 <section id="menu" class="menu contenedor" aria-labelledby="titulo-menu" data-menu>
   <div class="cabeza-seccion">
-    <p class="etiqueta">El menú</p>
-    <h2 id="titulo-menu" class="titulo titulo-seccion">Vasitos<br />preparados</h2>
+    <p class="etiqueta">{c.etiqueta}</p>
+    <h2 id="titulo-menu" class="titulo titulo-seccion">{renglones(c.titulo).map((r, i) => <>{i > 0 && <br />}{r}</>)}</h2>
   </div>
 
   <div class="menu__recorrido" data-menu-recorrido>

@@ -1,0 +1,9 @@
+---
+import Acceso from '../layouts/Acceso.astro';
+Astro.response.status = 404;
+---
+<Acceso titulo="No encontrado">
+  <h1 class="escalonado"><span>Aquí</span> <span>no hay</span> <span>nada</span></h1>
+  <p class="acceso__bajada">La página que buscas no existe o cambió de lugar.</p>
+  <div class="acciones acciones--llenas"><a class="boton boton--blanco" href="/">Ir al panel</a></div>
+</Acceso>

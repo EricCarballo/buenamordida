@@ -1,0 +1,51 @@
+---
+// Campo con <label> visible, ayuda y error asociados por aria-describedby.
+import type { HTMLAttributes } from 'astro/types';
+interface Props {
+  id: string;
+  etiqueta: string;
+  nombre?: string;
+  tipo?: HTMLAttributes<'input'>['type'];
+  valor?: string;
+  ayuda?: string;
+  error?: string | null;
+  requerido?: boolean;
+  autocompletar?: string;
+  modoTeclado?: 'text' | 'numeric' | 'email';
+  patron?: string;
+  maximo?: number;
+  minimo?: number;
+  clase?: string;
+  mostrarOcultar?: boolean;
+  extra?: Record<string, string | boolean>;
+}
+const { id, etiqueta, nombre = id, tipo = 'text', valor, ayuda, error, requerido = false, autocompletar, modoTeclado, patron, maximo, minimo, clase, mostrarOcultar = false, extra = {} } = Astro.props;
+const ids = [ayuda && `${id}-ayuda`, error && `${id}-error`].filter(Boolean).join(' ') || undefined;
+---
+<div class:list={['campo', clase, { 'campo--con-boton': mostrarOcultar }]} data-error={error ? '' : undefined}>
+  <label for={id}>{etiqueta}</label>
+  {ayuda && <p class="campo__ayuda" id={`${id}-ayuda`}>{ayuda}</p>}
+  <div class="campo__control">
+    <input
+      id={id}
+      name={nombre}
+      type={tipo}
+      value={valor}
+      required={requerido}
+      autocomplete={autocompletar}
+      inputmode={modoTeclado}
+      pattern={patron}
+      maxlength={maximo}
+      minlength={minimo}
+      aria-describedby={ids}
+      aria-invalid={error ? 'true' : undefined}
+      {...extra}
+    />
+    {mostrarOcultar && (
+      <button type="button" class="campo__boton" data-mostrar={id} aria-pressed="false" hidden>
+        Mostrar<span class="sr-only"> {etiqueta.toLowerCase()}</span>
+      </button>
+    )}
+  </div>
+  {error && <p class="campo__error" id={`${id}-error`}>{error}</p>}
+</div>

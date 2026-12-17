@@ -1,0 +1,158 @@
+---
+// Publicar (solo la dueña): revisa el borrador completo, lo publica y pide a Vercel recompilar la
+// landing. Abajo, el historial de publicaciones con la opción de volver a publicar una anterior.
+import Panel from '../layouts/Panel.astro';
+import Alerta from '../componentes/Alerta.astro';
+import Csrf from '../componentes/Csrf.astro';
+import Icono from '../componentes/Icono.astro';
+import type { Aviso } from '../lib/avisos';
+import { exigir } from '../servidor/autorizacion';
+import { registrar } from '../servidor/bitacora';
+import { entorno } from '../servidor/entorno';
+import { canonico, historial, pendientesDePublicar, publicar, restaurar, sitioBorrador, ultimaPublicacion, validarSitio, type Problemas } from '../servidor/contenido';
+import { FORMULARIOS } from '../lib/formularios';
+import { archivosQueFaltan } from '../lib/medios';
+import { fechaHora } from '../lib/formato';
+import { marcadoresPendientes } from '../../../contenido/landing';
+import type { ClaveDocumento, Sitio } from '../../../contenido/esquema';
+
+const s = await exigir(Astro, 'owner');
+if (s instanceof Response) return s;
+const quien = { usuarioId: s.usuario.id, nombre: s.usuario.nombre, ip: Astro.locals.ip, userAgent: Astro.locals.userAgent };
+
+let problemas: Problemas = [];
+let restauracionInvalida = false;
+
+if (Astro.request.method === 'POST') {
+  const envio = await Astro.request.formData();
+  const accion = String(envio.get('accion') ?? '');
+  if (accion === 'publicar') {
+    const nota = String(envio.get('nota') ?? '').replace(/[\u0000-\u001F\u007F]/g, ' ').trim().slice(0, 200);
+    const r = await publicar({ usuarioId: s.usuario.id, nombre: s.usuario.nombre }, nota);
+    if (r.ok) {
+      await registrar({ accion: 'contenido_publicado', ...quien, detalle: { publicacion: r.id, versionConsentimiento: r.versionConsentimiento, despliegue: r.despliegue } });
+      if (r.despliegue === 'fallo') await registrar({ accion: 'despliegue_fallido', ...quien, detalle: { publicacion: r.id } });
+      return Astro.redirect(`/publicar?ok=publicado${r.despliegue === 'fallo' ? '&despliegue=fallo' : ''}`, 303);
+    }
+    problemas = r.problemas;
+    Astro.response.status = 400;
+  } else if (accion === 'restaurar') {
+    const id = Number.parseInt(String(envio.get('publicacion') ?? ''), 10);
+    const r = Number.isSafeInteger(id) && id > 0 ? await restaurar(id, { usuarioId: s.usuario.id, nombre: s.usuario.nombre }) : null;
+    if (r?.ok) {
+      await registrar({ accion: 'contenido_restaurado', ...quien, detalle: { de: id, publicacion: r.id, versionConsentimiento: r.versionConsentimiento, despliegue: r.despliegue } });
+      if (r.despliegue === 'fallo') await registrar({ accion: 'despliegue_fallido', ...quien, detalle: { publicacion: r.id } });
+      return Astro.redirect(`/publicar?ok=restaurado${r.despliegue === 'fallo' ? '&despliegue=fallo' : ''}`, 303);
+    }
+    restauracionInvalida = true;
+    Astro.response.status = 400;
+  }
+}
+
+const [pendientes, borrador, pub, lista] = await Promise.all([pendientesDePublicar(), sitioBorrador(), ultimaPublicacion(), historial()]);
+if (!problemas.length) {
+  const v = validarSitio(borrador);
+  if (!v.ok) problemas = v.problemas;
+}
+const documentoDe = (ruta: string) => ruta.split('.')[0] as ClaveDocumento;
+const porDocumento = [...new Set(problemas.map((p) => documentoDe(p.ruta)))].filter((c) => c in FORMULARIOS);
+const faltan = archivosQueFaltan(borrador);
+const marcadores = marcadoresPendientes(borrador as Sitio);
+const cambiaCookies = pub ? canonico((pub.datos as Sitio).cookies) !== canonico(borrador.cookies) : false;
+const sinHook = !entorno().deployHook;
+const despliegueFallo = Astro.url.searchParams.get('despliegue') === 'fallo';
+const grupos = [...new Set(pendientes.map((c) => FORMULARIOS[c].grupo))];
+const sePuede = problemas.length === 0 && pendientes.length > 0;
+const aviso: Aviso | null = Astro.request.method === 'POST' && problemas.length > 0
+  ? { tipo: 'error', texto: 'No se publicó: hay campos por revisar. Abajo ves en qué secciones.' }
+  : restauracionInvalida ? { tipo: 'error', texto: 'No se pudo volver a publicar esa versión.' } : null;
+---
+<Panel titulo="Publicar" modo="hoja" aviso={aviso}>
+  <div class="hojas">
+    <section class="hoja" aria-labelledby="publicar-titulo">
+      <div class="hoja__arriba">
+        <a class="circulo circulo--arena circulo--md" href="/"><Icono nombre="atras" /><span class="sr-only">Volver al inicio</span></a>
+        <div class="hoja__arriba-der">
+          <a class="circulo circulo--arena circulo--md" href="/contenido"><Icono nombre="lapiz" /><span class="sr-only">Editar el contenido</span></a>
+          <a class="circulo circulo--arena circulo--md" href="/vista-previa" target="_blank" rel="noopener"><Icono nombre="ojo" /><span class="sr-only">Vista previa del borrador (se abre en una pestaña nueva)</span></a>
+        </div>
+      </div>
+      <p class="hoja__meta hoja__meta--centro">
+        {pendientes.length === 0 ? 'Sin cambios' : pendientes.length === 1 ? '1 cambio' : `${pendientes.length} cambios`}{grupos.length > 0 && <> | {grupos.join(', ')}</>}
+      </p>
+      <h1 id="publicar-titulo" class="hoja__titulo hoja__titulo--centro">Publicar</h1>
+      <p class="hoja__bajada hoja__bajada--centro">
+        {pub ? <>Última publicación: {fechaHora(pub.creada)}{pub.nombre && <> por {pub.nombre}.</>}</> : 'Todavía no hay ninguna publicación.'}
+      </p>
+
+      <div class="publicar__avisos pila">
+        {despliegueFallo && <Alerta tipo="error">La publicación quedó guardada, pero Vercel no respondió para recompilar la página. Inténtalo de nuevo en unos minutos o revisa el proyecto en Vercel.</Alerta>}
+        {restauracionInvalida && <Alerta tipo="error">No se pudo restaurar esa publicación.</Alerta>}
+        {problemas.length > 0 && <Alerta tipo="error">No se puede publicar todavía: hay campos por revisar. Están marcados en rojo abajo.</Alerta>}
+        {cambiaCookies && <Alerta tipo="info">Cambió la Política de cookies: al publicar, el aviso de cookies vuelve a pedir el consentimiento a todos los visitantes.</Alerta>}
+        {marcadores.length > 0 && <Alerta tipo="info">Todavía hay datos por llenar: {marcadores.join(', ')}. Se ven así, entre corchetes, en la página.</Alerta>}
+        {faltan.length > 0 && <Alerta tipo="info">{faltan.length === 1 ? 'Una foto elegida todavía no existe' : `${faltan.length} fotos elegidas todavía no existen`}: en la página se ve un espacio vacío en su lugar.</Alerta>}
+      </div>
+
+      <form method="post" class="publicar__form" data-un-envio>
+        <Csrf />
+        <input type="hidden" name="accion" value="publicar" />
+        <div class="publicar__boton">
+          <button type="submit" class="circulo circulo--tinta circulo--xl" disabled={!sePuede} aria-describedby="publicar-estado"><Icono nombre="publicar" /><span class="sr-only">Publicar ahora</span></button>
+          <p id="publicar-estado" class="publicar__estado">{sePuede ? 'Publicar ahora' : pendientes.length === 0 ? 'Nada por publicar' : 'Revisa los campos primero'}</p>
+        </div>
+        <details class="desplegable">
+          <summary>Agregar una nota <Icono nombre="abajo" /></summary>
+          <div class="campo">
+            <label for="nota">Nota (opcional)</label>
+            <p class="campo__ayuda" id="nota-ayuda">Para recordar qué cambió, p. ej. "Precios de 2027".</p>
+            <div class="campo__control"><input id="nota" name="nota" type="text" maxlength="200" autocomplete="off" aria-describedby="nota-ayuda" /></div>
+          </div>
+        </details>
+        {sinHook && <p class="texto-sm apagado publicar__hook">En este entorno no hay Deploy Hook: la publicación se guarda, pero la página no se recompila.</p>}
+      </form>
+
+      {(pendientes.length > 0 || problemas.length > 0) && (
+        <div class="publicar__lista">
+          <h2 class="hoja__seccion-titulo">Qué cambia</h2>
+          <ul class="marcas" role="list">
+            {pendientes.map((c) => <li class="marca"><a href={`/contenido/${c}`}>{FORMULARIOS[c].titulo}</a></li>)}
+            {porDocumento.map((c) => (
+              <li class="marca marca--error"><span><a href={`/contenido/${c}`}>{FORMULARIOS[c].titulo}</a>: {problemas.filter((p) => documentoDe(p.ruta) === c).length === 1 ? '1 campo por revisar' : `${problemas.filter((p) => documentoDe(p.ruta) === c).length} campos por revisar`}</span></li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {pendientes.length === 0 && <Alerta tipo="exito" enfocar={false}>No hay cambios sin publicar: la página ya muestra el borrador.</Alerta>}
+
+      <a class="boton boton--suave publicar__vista" href="/vista-previa" target="_blank" rel="noopener"><Icono nombre="check" />Ver la vista previa<span class="sr-only"> (se abre en una pestaña nueva)</span></a>
+      <div class="puntos" aria-hidden="true"><span></span><span></span></div>
+    </section>
+
+    <section class="hoja" aria-labelledby="historial">
+      <h2 id="historial" class="titulo titulo--sm">Historial</h2>
+      <p class="texto-sm apagado historial__nota">Volver a publicar una versión anterior descarta los borradores sin publicar.</p>
+      {lista.length === 0 ? <p class="apagado">Todavía no hay publicaciones.</p> : (
+        <ol class="filas historial" role="list">
+          {lista.map((p, i) => (
+            <li class:list={['fila', 'historial__fila', i > 0 && 'fila--neutra']}>
+              <span class="fila__cuerpo">
+                <span class="fila__titulo">#{p.id}{i === 0 && <> <span class="insignia insignia--exito">En línea</span></>}</span>
+                <span class="fila__detalle">{fechaHora(p.creada)} · {p.nombre ?? 'Sistema'}</span>
+                {p.nota && <span class="fila__detalle">{p.nota}</span>}
+              </span>
+              {i > 0 && (
+                <form method="post">
+                  <Csrf />
+                  <input type="hidden" name="accion" value="restaurar" />
+                  <input type="hidden" name="publicacion" value={p.id} />
+                  <button type="submit" class="circulo circulo--md"><Icono nombre="deshacer" /><span class="sr-only">Volver a publicar la #{p.id}</span></button>
+                </form>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  </div>
+</Panel>

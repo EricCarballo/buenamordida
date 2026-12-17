@@ -1,12 +1,14 @@
 ---
 // Preguntas frecuentes con <details>: funciona con teclado y lector de pantalla sin JavaScript.
-import { preguntas } from '../../datos/preguntas';
+import { renglones } from '../../../contenido/landing';
+const c = Astro.locals.landing.sitio.preguntas;
+const preguntas = c.elementos;
 ---
 <section class="preguntas contenedor" aria-labelledby="titulo-preguntas">
   <div class="preguntas__rejilla">
     <div>
-      <p class="etiqueta">Preguntas</p>
-      <h2 id="titulo-preguntas" class="titulo preguntas__titulo">Lo que nos preguntan</h2>
+      <p class="etiqueta">{c.etiqueta}</p>
+      <h2 id="titulo-preguntas" class="titulo preguntas__titulo">{renglones(c.titulo).map((r, i) => <>{i > 0 && <br />}{r}</>)}</h2>
     </div>
     <div class="preguntas__lista">
       {preguntas.map((p, i) => (

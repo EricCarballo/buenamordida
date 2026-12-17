@@ -1,6 +1,6 @@
 ---
 // Banda amarilla en curva con los tipos de evento corriendo sobre ella (animaciones/cinta-curva.ts).
-import { nombresEventos } from '../../datos/eventos';
+const nombresEventos = Astro.locals.landing.sitio.eventos.elementos.map((e) => e.nombre);
 const texto = [...nombresEventos, ...nombresEventos].map((n) => n.toUpperCase()).join(' • ') + ' •';
 ---
 <div class="cinta" data-cinta>

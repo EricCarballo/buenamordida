@@ -3,13 +3,14 @@
 // porque abre el panel de preferencias (privacidad/consentimiento.ts), no lleva a otra página.
 interface Props { class?: string }
 const { class: clase = '' } = Astro.props;
+const { ruta } = Astro.locals.landing;
 ---
 <nav class:list={['legales', clase]} aria-label="Información legal">
   <ul class="legales__lista">
-    <li><a href="/aviso-de-privacidad">Aviso de privacidad</a></li>
-    <li><a href="/terminos-y-condiciones">Términos y condiciones</a></li>
-    <li><a href="/politica-de-cookies">Política de cookies</a></li>
-    <li><a href="/accesibilidad">Accesibilidad</a></li>
+    <li><a href={ruta('/aviso-de-privacidad')}>Aviso de privacidad</a></li>
+    <li><a href={ruta('/terminos-y-condiciones')}>Términos y condiciones</a></li>
+    <li><a href={ruta('/politica-de-cookies')}>Política de cookies</a></li>
+    <li><a href={ruta('/accesibilidad')}>Accesibilidad</a></li>
     <li class="legales__cookies"><button type="button" data-abrir-consentimiento>Configurar cookies</button></li>
   </ul>
 </nav>

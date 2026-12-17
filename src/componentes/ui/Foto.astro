@@ -1,8 +1,10 @@
 ---
 // Foto optimizada (AVIF/WebP en varios tamaños). Si el archivo todavía no existe en src/assets/,
 // muestra un espacio de color arena con el nombre del archivo que falta, para saber qué subir.
+// Las fotos subidas desde el panel ("subidas/…") ya vienen en WebP de varios anchos desde R2.
 import { Picture } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
+import { leerSubida, srcsetSubida, urlSubida } from '../../../contenido/subidas';
 
 interface Props {
   archivo: string;          // ruta dentro de src/assets sin extensión, p. ej. "eventos/boda"
@@ -15,11 +17,26 @@ interface Props {
 
 const { archivo, alt, sizes, class: clase = '', prioridad = false, ajuste = 'cover' } = Astro.props;
 
-const imagenes = import.meta.glob<{ default: ImageMetadata }>('/src/assets/**/*.{jpg,jpeg,png,webp,avif}');
-const clave = Object.keys(imagenes).find((ruta) => ruta.replace(/\.[a-z]+$/i, '') === `/src/assets/${archivo}`);
+const imagenes = import.meta.glob<{ default: ImageMetadata }>('../../assets/**/*.{jpg,jpeg,png,webp,avif}');
+const clave = Object.keys(imagenes).find((ruta) => ruta.replace(/\.[a-z]+$/i, '') === `../../assets/${archivo}`);
 const imagen = clave ? (await imagenes[clave]()).default : null;
+const subida = leerSubida(archivo);
+const base = Astro.locals.landing.medios;
 ---
-{imagen ? (
+{subida && base ? (
+  <img
+    src={urlSubida(base, subida.id, subida.ancho)}
+    srcset={srcsetSubida(base, subida)}
+    sizes={sizes}
+    width={subida.ancho}
+    height={subida.alto}
+    alt={alt}
+    loading={prioridad ? 'eager' : 'lazy'}
+    fetchpriority={prioridad ? 'high' : 'auto'}
+    decoding="async"
+    class:list={['foto', `foto--${ajuste}`, clase]}
+  />
+) : imagen ? (
   <Picture
     src={imagen}
     alt={alt}
@@ -28,8 +45,7 @@ const imagen = clave ? (await imagenes[clave]()).default : null;
     sizes={sizes}
     loading={prioridad ? 'eager' : 'lazy'}
     fetchpriority={prioridad ? 'high' : 'auto'}
-    class:list={['foto', clase]}
-    style={`object-fit:${ajuste}`}
+    class:list={['foto', `foto--${ajuste}`, clase]}
   />
 ) : (
   <div class:list={['foto foto--pendiente', clase]} role="img" aria-label={alt} data-pendiente={archivo}>
@@ -40,6 +56,8 @@ const imagen = clave ? (await imagenes[clave]()).default : null;
 <style>
   .foto { width: 100%; height: 100%; }
   .foto :global(img) { width: 100%; height: 100%; object-fit: inherit; }
+  .foto--cover { object-fit: cover; }
+  .foto--contain { object-fit: contain; }
   .foto--pendiente {
     display: grid;
     place-items: center;

@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.astro/
+.vercel/
+.env
+.env.*
+!.env.example
+pruebas/capturas/
+
+# Datos reales para sembrar el contenido (npm run contenido:sembrar -- --legal …): nunca al repositorio.
+*.local.json
+
+# Fotos subidas en local cuando no hay R2 configurado.
+.medios/

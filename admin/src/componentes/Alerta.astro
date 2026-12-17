@@ -1,0 +1,9 @@
+---
+// Mensaje tras enviar un formulario. Los errores reciben el foco al cargar (data-enfocar) para que
+// el lector de pantalla los lea de inmediato.
+interface Props { tipo?: 'error' | 'exito' | 'info'; enfocar?: boolean }
+const { tipo = 'info', enfocar = tipo === 'error' } = Astro.props;
+---
+<div class:list={['alerta', `alerta--${tipo}`]} role={tipo === 'error' ? 'alert' : 'status'} tabindex={enfocar ? -1 : undefined} data-enfocar={enfocar ? '' : undefined}>
+  <div><slot /></div>
+</div>

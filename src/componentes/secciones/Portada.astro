@@ -5,6 +5,7 @@
 import { Image } from 'astro:assets';
 import insignia from '../../assets/logo/insignia.png';
 import Foto from '../ui/Foto.astro';
+const c = Astro.locals.landing.sitio.portada;
 ---
 <section class="portada" aria-labelledby="titulo-portada" data-portada>
   <div class="portada__capa portada__trazos" data-capa="0.35" aria-hidden="true">
@@ -14,26 +15,24 @@ import Foto from '../ui/Foto.astro';
 
   <div class="portada__texto">
     <h1 id="titulo-portada" class="titulo portada__titulo" data-entrada-titulo>
-      <span class="portada__linea"><span>Ponle sabor</span></span>
-      <span class="portada__linea"><span>a tu fiesta</span></span>
-      <span class="sr-only">: barra de snacks para eventos en Navojoa, Sonora</span>
+      <span class="portada__linea"><span>{c.titulo1}</span></span>
+      <span class="portada__linea"><span>{c.titulo2}</span></span>
+      <span class="sr-only">: {c.paraLectores}</span>
     </h1>
     <ul class="portada__pildoras" aria-label="Lo que hacemos">
-      <li class="pildora pildora--1" data-entrada-pildora>Barra de snacks</li>
-      <li class="pildora pildora--2" data-entrada-pildora>Navojoa, Sonora</li>
-      <li class="pildora pildora--3" data-entrada-pildora>Todo tipo de eventos</li>
+      {c.pildoras.map((p, i) => <li class={`pildora pildora--${i + 1}`} data-entrada-pildora>{p}</li>)}
     </ul>
   </div>
 
   <div class="portada__capa portada__mascota" data-capa="0.12" data-entrada-mascota>
-    <Image src={insignia} alt="Mascota de Buena Mordida caminando con un vasito preparado" widths={[330, 480, 660, 900]} quality={70} sizes="(min-width: 64rem) 600px, 82vw" loading="eager" fetchpriority="high" />
+    <Image src={insignia} alt={c.altMascota} widths={[330, 480, 660, 900]} quality={70} sizes="(min-width: 64rem) 600px, 82vw" loading="eager" fetchpriority="high" />
   </div>
 
   <div class="portada__capa portada__vasito portada__vasito--izq" data-capa="-0.25" data-entrada-vasito>
-    <Foto archivo="vasitos/vasito-portada-1" alt="Vasito preparado de Buena Mordida" sizes="(min-width: 64rem) 240px, 32vw" />
+    <Foto archivo={c.vasitoIzquierdo.foto} alt={c.vasitoIzquierdo.alt} sizes="(min-width: 64rem) 240px, 32vw" />
   </div>
   <div class="portada__capa portada__vasito portada__vasito--der" data-capa="-0.4" data-entrada-vasito>
-    <Foto archivo="vasitos/vasito-portada-2" alt="Otro vasito preparado de Buena Mordida" sizes="(min-width: 64rem) 240px, 32vw" />
+    <Foto archivo={c.vasitoDerecho.foto} alt={c.vasitoDerecho.alt} sizes="(min-width: 64rem) 240px, 32vw" />
   </div>
 </section>
 

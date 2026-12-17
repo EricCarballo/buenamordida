@@ -1,0 +1,47 @@
+---
+// Vista previa del borrador: la landing de verdad (sus mismos componentes) con el contenido
+// guardado sin publicar. Solo con sesión del panel; no se indexa ni carga Google Analytics.
+//   /vista-previa                        → inicio
+//   /vista-previa/aviso-de-privacidad    → aviso de privacidad (y así las demás legales)
+import Inicio from '../../../../src/vistas/Inicio.astro';
+import PaginaLegal from '../../../../src/layouts/PaginaLegal.astro';
+import { exigir } from '../../servidor/autorizacion';
+import { sitioBorrador, ultimaPublicacion, validarSitio } from '../../servidor/contenido';
+import { URL_SITIO } from '../../../../contenido/landing';
+import { baseMedios } from '../../servidor/medios';
+
+const s = await exigir(Astro);
+if (s instanceof Response) return s;
+
+const LEGALES = {
+  'aviso-de-privacidad': 'privacidad',
+  'terminos-y-condiciones': 'terminos',
+  'politica-de-cookies': 'cookies',
+  accesibilidad: 'accesibilidad',
+} as const;
+const ruta = Astro.params.ruta ?? '';
+if (ruta && !(ruta in LEGALES)) return Astro.rewrite('/404');
+const legal = ruta ? LEGALES[ruta as keyof typeof LEGALES] : null;
+
+const [borrador, pub] = await Promise.all([sitioBorrador(), ultimaPublicacion()]);
+const v = validarSitio(borrador);
+if (!v.ok) {
+  // No pasa con borradores guardados desde el panel (cada documento se valida al guardar).
+  console.error('[vista-previa] borrador inválido:', v.problemas.slice(0, 3));
+  return new Response('El borrador tiene campos por revisar. Ábrelo en Contenido → Publicar.', { status: 500, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+}
+
+const BASE = '/vista-previa';
+Astro.locals.landing = {
+  sitio: v.sitio,
+  versionConsentimiento: pub?.versionConsentimiento ?? 1,
+  urlSitio: URL_SITIO,
+  ruta: (r: string) => (r === '/' ? BASE : `${BASE}${r}`),
+  rutaActual: ruta ? `/${ruta}` : '/',
+  vistaPrevia: true,
+  idGa: '',
+  medios: baseMedios(),
+};
+Astro.response.headers.set('Cache-Control', 'no-store');
+---
+{legal ? <PaginaLegal pagina={legal} /> : <Inicio />}

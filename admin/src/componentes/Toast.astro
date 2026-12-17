@@ -1,0 +1,25 @@
+---
+// Zona de avisos (aria-live). El aviso de la página va en un <template> y el script lo inserta al
+// cargar, para que el lector de pantalla lo anuncie; los moldes sirven para los avisos del script.
+// Sin JS, el aviso se ve como texto normal.
+import { avisoDe, type Aviso, type TipoAviso } from '../lib/avisos';
+import Icono from './Icono.astro';
+interface Props { aviso?: Aviso | null }
+const aviso = Astro.props.aviso ?? avisoDe(Astro.url);
+const TIPOS: TipoAviso[] = ['exito', 'error', 'info'];
+---
+<div class="toast-zona" aria-live="polite" aria-atomic="false" data-toast-zona></div>
+{TIPOS.map((tipo) => (
+  <template data-toast-molde={tipo}>
+    <div class:list={['toast', `toast--${tipo}`]} role={tipo === 'error' ? 'alert' : 'status'}>
+      <span class="toast__medalla" aria-hidden="true">
+        {tipo === 'exito' ? <img src="/marca/insignia-96.webp" width="96" height="96" alt="" /> : <Icono nombre={tipo === 'error' ? 'alerta' : 'check'} />}
+      </span>
+      <p class="toast__texto"></p>
+      <button type="button" class="toast__cerrar" data-toast-cerrar aria-label="Cerrar aviso"><Icono nombre="quitar" /></button>
+      <span class="toast__tiempo" aria-hidden="true"></span>
+    </div>
+  </template>
+))}
+{aviso && <template data-toast-inicial data-tipo={aviso.tipo}>{aviso.texto}</template>}
+<noscript>{aviso && <p class:list={['alerta', aviso.tipo === 'error' ? 'alerta--error' : 'alerta--exito']}>{aviso.texto}</p>}</noscript>
