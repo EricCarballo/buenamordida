@@ -4,7 +4,7 @@ import Acceso from '../layouts/Acceso.astro';
 Astro.response.status = 500;
 ---
 <Acceso titulo="Algo salió mal">
-  <h1 class="titulo titulo--lg">Se nos cayó el vasito</h1>
-  <p class="subtitulo">Algo salió mal de nuestro lado. Intenta de nuevo en un momento.</p>
-  <div class="acciones acciones--llenas"><a class="boton boton--acento" href="/admin">Volver al panel</a></div>
+  <h1 class="escalonado"><span>Se nos</span> <span>cayó el</span> <span>vasito</span></h1>
+  <p class="acceso__bajada">Algo salió mal de nuestro lado. Intenta de nuevo en un momento.</p>
+  <div class="acciones acciones--llenas"><a class="boton boton--blanco" href="/">Volver al panel</a></div>
 </Acceso>

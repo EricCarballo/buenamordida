@@ -1,47 +1,114 @@
 ---
-// Estructura del panel con sesión: barra con navegación en píldoras, contenido y zona de avisos.
+// Estructura del panel con sesión, en dos modos:
+//   - "app": franja amarilla arriba (cambios sin publicar, título grande y avatar), el contenido en
+//     una hoja blanca y la barra de pestañas abajo; en escritorio las pestañas son una columna.
+//   - "hoja": fondo amarillo con hojas blancas apiladas (editor y publicar). La página pone su h1 y
+//     su botón de regresar; en celular no hay pestañas, como en una pantalla de detalle.
 import Cabeza from '../componentes/Cabeza.astro';
 import Csrf from '../componentes/Csrf.astro';
 import Toast from '../componentes/Toast.astro';
+import Icono, { type NombreIcono } from '../componentes/Icono.astro';
 import { esOwner } from '../servidor/autorizacion';
-interface Props { titulo: string }
-const { titulo } = Astro.props;
+import { pendientesDePublicar } from '../servidor/contenido';
+import { nombreDe } from '../lib/formato';
+import type { Aviso } from '../lib/avisos';
+
+interface Props {
+  titulo: string;
+  /** Texto grande de la franja (por defecto, el título). */
+  encabezado?: string;
+  modo?: 'app' | 'hoja';
+  /** Aviso de esta respuesta (p. ej. un error al guardar); si no, el de ?ok= en la URL. */
+  aviso?: Aviso | null;
+}
+const { titulo, encabezado = titulo, modo = 'app', aviso = null } = Astro.props;
+// Entre la gota y el avatar queda poco ancho: las palabras largas usan un tamaño menor para no partirse.
+const palabraMasLarga = Math.max(...encabezado.split(/\s+/).map((p) => p.length));
 const sesion = Astro.locals.sesion;
 const ruta = Astro.url.pathname;
-const enlaces = [
-  { href: '/admin', texto: 'Inicio', visible: true },
-  { href: '/admin/bitacora', texto: 'Bitácora', visible: esOwner(sesion) },
-  { href: '/admin/cuenta', texto: 'Mi cuenta', visible: true },
-  { href: '/admin/styleguide', texto: 'Guía de estilo', visible: true },
-].filter((e) => e.visible);
-const actual = (href: string) => (href === '/admin' ? ruta === '/admin' : ruta.startsWith(href));
+const owner = esOwner(sesion);
+const pestanas: { href: string; texto: string; icono: NombreIcono; visible: boolean }[] = [
+  { href: '/', texto: 'Inicio', icono: 'inicio', visible: true },
+  { href: '/contenido', texto: 'Contenido', icono: 'contenido', visible: true },
+  { href: '/publicar', texto: 'Publicar', icono: 'publicar', visible: owner },
+  { href: '/bitacora', texto: 'Bitácora', icono: 'bitacora', visible: owner },
+  { href: '/cuenta', texto: 'Cuenta', icono: 'cuenta', visible: true },
+];
+const visibles = pestanas.filter((p) => p.visible);
+const actual = (href: string) =>
+  href === '/' ? ruta === '/' : href === '/cuenta' ? ruta.startsWith(href) || ruta.startsWith('/styleguide') : ruta.startsWith(href);
+const nombre = sesion ? nombreDe(sesion.usuario.nombre) : '';
+const pendientes = modo === 'app' && sesion ? (await pendientesDePublicar()).length : 0;
+const rol = sesion?.usuario.rol === 'owner' ? 'Dueña del panel' : 'Editor';
 ---
 <!doctype html>
 <html lang="es">
   <head>
     <Cabeza titulo={titulo} />
   </head>
-  <body>
+  <body class:list={['app', `app--${modo}`]}>
     <a class="saltar" href="#principal">Saltar al contenido</a>
-    <header class="barra">
-      <a class="barra__marca" href="/admin">
+
+    <nav class="pestanas" aria-label="Principal">
+      <a class="pestanas__marca" href="/">
         <img src="/marca/insignia-96.webp" width="96" height="96" alt="" />
-        <span class="barra__nombre">Buena Mordida<small>Panel administrativo</small></span>
+        <span class="sr-only">Buena Mordida · Inicio del panel</span>
       </a>
-      <nav class="barra__nav" aria-label="Principal">
-        <ul>
-          {enlaces.map((e) => <li><a href={e.href} aria-current={actual(e.href) ? 'page' : undefined}>{e.texto}</a></li>)}
-        </ul>
-      </nav>
-      <form class="barra__salir" method="post" action="/admin/salir">
+      <ul class="pestanas__lista">
+        {visibles.map((p) => (
+          <li>
+            <a class="pestana" href={p.href} aria-current={actual(p.href) ? 'page' : undefined}>
+              <span class="pestana__icono"><Icono nombre={p.icono} /></span>
+              <span class="pestana__texto">{p.texto}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      <form class="pestanas__salir" method="post" action="/salir">
         <Csrf />
-        <button type="submit" class="boton boton--fantasma boton--chico">Salir</button>
+        <button type="submit" class="pestana">
+          <span class="pestana__icono"><Icono nombre="salir" /></span>
+          <span class="pestana__texto">Salir</span>
+        </button>
       </form>
-    </header>
-    <main id="principal" class="principal" tabindex="-1">
-      <slot />
-    </main>
-    <Toast />
+    </nav>
+
+    <div class="app__columna">
+      {modo === 'app' && (
+        <header class="franja">
+          <div class="franja__fila">
+            <a class="franja__lado" href={owner ? '/publicar' : '/contenido'}>
+              <span class:list={['gota', pendientes > 0 && 'gota--activa']}><span class="gota__numero">{pendientes}</span></span>
+              <span class="sr-only">{pendientes === 1 ? ' sección' : ' secciones'}</span>
+              <span class="franja__pie"> sin publicar</span>
+            </a>
+            <h1 class:list={['franja__titulo', palabraMasLarga > 4 && `franja__titulo--${[6, 8, 10].find((n) => palabraMasLarga <= n) ?? 13}`]}>{encabezado}</h1>
+            <div class="franja__lado">
+              <button type="button" class="avatar" popovertarget="menu-cuenta" aria-label={`Tu cuenta: ${nombre}`}>
+                <span aria-hidden="true">{nombre.slice(0, 1)}</span>
+              </button>
+              <span class="franja__pie" aria-hidden="true">{nombre}</span>
+            </div>
+          </div>
+          <div id="menu-cuenta" class="menu" popover>
+            <div class="menu__quien">
+              <span class="avatar avatar--chico" aria-hidden="true">{nombre.slice(0, 1)}</span>
+              <p><strong>{nombre}</strong><span>{rol}</span></p>
+            </div>
+            <a class="menu__opcion" href="/cuenta"><Icono nombre="cuenta" />Mi cuenta</a>
+            <a class="menu__opcion" href="/styleguide"><Icono nombre="estilo" />Guía de estilo</a>
+            <form method="post" action="/salir">
+              <Csrf />
+              <button type="submit" class="menu__opcion menu__opcion--salir"><Icono nombre="salir" />Salir del panel</button>
+            </form>
+          </div>
+        </header>
+      )}
+      <main id="principal" class="principal" tabindex="-1">
+        <slot />
+      </main>
+    </div>
+    <Toast aviso={aviso} />
     <script>
       import '../lib/cliente';
     </script>
