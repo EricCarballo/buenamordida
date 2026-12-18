@@ -1,0 +1,146 @@
+---
+// Moldes de carga: al tocar un enlace del panel, cliente.ts pone el de la página de destino en
+// <main> mientras responde el servidor (ver "Navegación inmediata" en lib/cliente.ts).
+// Tienen la forma de cada pantalla para que al llegar el contenido real nada salte de lugar.
+// Los títulos fijos ("Por hacer", "Contraseña"…) van escritos; lo que depende de los datos va en barras.
+const filas = (n: number) => Array.from({ length: n }, (_, i) => i);
+---
+<template data-esqueleto-franja>
+  <header class="franja">
+    <div class="franja__fila">
+      <span class="franja__lado"><span class="gota esq-gota"></span><span class="esq-barra esq-barra--pie"></span></span>
+      <p class="franja__titulo" data-esq-encabezado></p>
+      <span class="franja__lado"><span class="avatar esq-avatar"></span><span class="esq-barra esq-barra--pie"></span></span>
+    </div>
+  </header>
+</template>
+
+<template data-esqueleto="inicio">
+  <div class="esq" aria-hidden="true">
+    <div class="esq-saludo"><span class="esq-barra esq-barra--lg esq-w-70"></span><span class="esq-barra esq-barra--lg esq-w-45"></span></div>
+    <div class="chips esq-chips">{filas(5).map(() => <span class="chip esq-chip"></span>)}</div>
+    <div class="esq-bloque">
+      <p class="titulo titulo--sm esq-titulo">Por hacer</p>
+      <div class="esq-filas">
+        {filas(3).map(() => (
+          <div class="fila esq-fila"><span class="fila__caja esq-caja"></span><span class="fila__cuerpo"><span class="esq-barra esq-w-55"></span><span class="esq-barra esq-barra--chica esq-w-85"></span></span><span class="esq-barra esq-barra--chica esq-lado"></span></div>
+        ))}
+      </div>
+    </div>
+    <div class="esq-bloque">
+      <p class="titulo titulo--sm esq-titulo">Tu cuenta</p>
+      <div class="esq-filas">
+        {filas(2).map(() => (
+          <div class="fila fila--neutra esq-fila"><span class="fila__cuerpo"><span class="esq-barra esq-w-45"></span><span class="esq-barra esq-barra--chica esq-w-70"></span></span><span class="esq-barra esq-barra--chica esq-lado"></span></div>
+        ))}
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-esqueleto="contenido">
+  <div class="esq" aria-hidden="true">
+    <div class="esq-resumen">
+      <span class="esq-barra esq-barra--titulo esq-w-40"></span>
+      <div class="esq-datos">{filas(3).map(() => <span class="esq-dato"></span>)}</div>
+      <span class="esq-barra esq-barra--chica esq-w-85"></span>
+      <div class="esq-acciones"><span class="esq-pildora"></span><span class="esq-pildora esq-pildora--tinta"></span></div>
+    </div>
+    <div class="chips esq-chips">{filas(4).map(() => <span class="chip esq-chip"></span>)}</div>
+    <div class="esq-bloque">
+      <span class="esq-barra esq-barra--titulo esq-w-35"></span>
+      <div class="esq-filas">
+        {filas(6).map(() => (
+          <div class="fila fila--compacta fila--neutra esq-fila"><span class="fila__caja esq-caja"></span><span class="fila__cuerpo"><span class="esq-barra esq-w-45"></span><span class="esq-barra esq-barra--chica esq-w-85"></span></span><span class="esq-barra esq-barra--chica esq-lado"></span></div>
+        ))}
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-esqueleto="cuenta">
+  <div class="esq" aria-hidden="true">
+    <div class="esq-saludo esq-saludo--cabeza"><span class="esq-barra esq-barra--lg esq-w-85"></span><span class="esq-barra esq-barra--lg esq-w-40"></span></div>
+    {['Contraseña', 'Verificación en dos pasos'].map((t, i) => (
+      <div class="esq-seccion">
+        <p class="titulo titulo--sm esq-titulo">{t}</p>
+        <div class="tarjeta esq-tarjeta">
+          {filas(i === 0 ? 3 : 1).map(() => <div class="esq-campo"><span class="esq-barra esq-w-35"></span><span class="esq-control"></span></div>)}
+          {i === 1 && <span class="esq-barra esq-barra--chica esq-w-85"></span>}
+          <span class="esq-boton"></span>
+        </div>
+      </div>
+    ))}
+    <div class="esq-seccion">
+      <p class="titulo titulo--sm esq-titulo">Sesiones activas</p>
+      <div class="esq-filas">
+        {filas(2).map(() => (
+          <div class="fila fila--neutra esq-fila"><span class="fila__cuerpo"><span class="esq-barra esq-w-55"></span><span class="esq-barra esq-barra--chica esq-w-70"></span></span></div>
+        ))}
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-esqueleto="bitacora">
+  <div class="esq" aria-hidden="true">
+    <p class="esq-texto">Todo lo que pasa en el panel. <span class="apagado">Nadie puede editarla ni borrarla.</span></p>
+    <div class="tarjeta esq-tarjeta esq-filtros">
+      {filas(4).map(() => <div class="esq-campo"><span class="esq-barra esq-w-35"></span><span class="esq-control"></span></div>)}
+      <div class="esq-acciones"><span class="esq-boton"></span><span class="esq-boton esq-boton--suave"></span></div>
+    </div>
+    <span class="esq-barra esq-barra--chica esq-w-35"></span>
+    <div class="esq-tabla">
+      {filas(8).map(() => (
+        <div class="esq-tabla__fila"><span class="esq-barra esq-barra--chica"></span><span class="esq-barra esq-barra--chica"></span><span class="esq-barra esq-barra--chica"></span><span class="esq-barra esq-barra--chica esq-solo-ancho"></span></div>
+      ))}
+    </div>
+  </div>
+</template>
+
+<template data-esqueleto="editor">
+  <div class="esq esq-hojas" aria-hidden="true">
+    <div class="hoja esq-hoja">
+      <div class="hoja__arriba"><span class="circulo circulo--arena circulo--md esq-circulo"></span><span class="esq-pildora"></span></div>
+      <span class="esq-barra esq-barra--chica esq-w-45 esq-meta"></span>
+      <p class="hoja__titulo" data-esq-titulo></p>
+      <p class="hoja__bajada" data-esq-bajada></p>
+    </div>
+    {filas(2).map(() => (
+      <div class="hoja esq-hoja">
+        {filas(3).map(() => <div class="esq-campo"><span class="esq-barra esq-w-35"></span><span class="esq-control"></span></div>)}
+      </div>
+    ))}
+  </div>
+</template>
+
+<template data-esqueleto="publicar">
+  <div class="esq esq-hojas" aria-hidden="true">
+    <div class="hoja esq-hoja esq-centro">
+      <div class="hoja__arriba"><span class="circulo circulo--arena circulo--md esq-circulo"></span><span class="hoja__arriba-der"><span class="circulo circulo--arena circulo--md esq-circulo"></span><span class="circulo circulo--arena circulo--md esq-circulo"></span></span></div>
+      <span class="esq-barra esq-barra--chica esq-w-35 esq-meta"></span>
+      <p class="hoja__titulo hoja__titulo--centro">Publicar</p>
+      <span class="esq-barra esq-barra--lg esq-w-70 esq-bajada"></span>
+      <span class="circulo circulo--xl esq-circulo esq-circulo--grande"></span>
+      <span class="esq-barra esq-w-35"></span>
+    </div>
+    <div class="hoja esq-hoja">
+      <span class="esq-barra esq-barra--lg esq-w-40"></span>
+      <div class="esq-filas">
+        {filas(3).map(() => (
+          <div class="fila fila--neutra esq-fila"><span class="fila__cuerpo"><span class="esq-barra esq-w-55"></span><span class="esq-barra esq-barra--chica esq-w-70"></span></span></div>
+        ))}
+      </div>
+    </div>
+  </div>
+</template>
+
+<template data-esqueleto="generico">
+  <div class="esq" aria-hidden="true">
+    <div class="esq-saludo"><span class="esq-barra esq-barra--lg esq-w-70"></span><span class="esq-barra esq-barra--lg esq-w-45"></span></div>
+    <div class="tarjeta esq-tarjeta">
+      {filas(2).map(() => <div class="esq-campo"><span class="esq-barra esq-w-35"></span><span class="esq-control"></span></div>)}
+      <span class="esq-boton"></span>
+    </div>
+  </div>
+</template>

@@ -328,3 +328,112 @@ if (filtros.length) {
     });
   }
 }
+
+// 11) Navegación inmediata: al tocar un enlace del panel la pantalla cambia en ese momento (pestaña
+// activa, título de la franja y un esqueleto con la forma de la página de destino) mientras el
+// servidor responde. Es solo apariencia: la navegación es la normal del navegador, así que sin JS,
+// con Ctrl/Cmd+clic o en una pestaña nueva todo sigue igual. Si se vuelve con "Atrás" y el navegador
+// trae la página de su caché, se restaura tal como estaba.
+interface Destino { esqueleto: string; modo: 'app' | 'hoja'; pestana: string; encabezado?: string }
+function destinoDe(url: URL): Destino | null {
+  const r = url.pathname.replace(/\/+$/, '') || '/';
+  if (r === '/') return { esqueleto: 'inicio', modo: 'app', pestana: '/', encabezado: 'Hoy' };
+  if (r === '/contenido') return { esqueleto: 'contenido', modo: 'app', pestana: '/contenido', encabezado: 'Contenido' };
+  if (/^\/contenido\/[\w-]+$/.test(r)) return { esqueleto: 'editor', modo: 'hoja', pestana: '/contenido' };
+  if (r === '/publicar') return { esqueleto: 'publicar', modo: 'hoja', pestana: '/publicar' };
+  if (r === '/bitacora') return { esqueleto: 'bitacora', modo: 'app', pestana: '/bitacora', encabezado: 'Bitácora' };
+  if (r === '/cuenta') return { esqueleto: 'cuenta', modo: 'app', pestana: '/cuenta', encabezado: 'Mi cuenta' };
+  if (r === '/cuenta/2fa') return { esqueleto: 'generico', modo: 'app', pestana: '/cuenta', encabezado: 'Tu teléfono' };
+  if (r === '/styleguide') return { esqueleto: 'generico', modo: 'app', pestana: '/cuenta', encabezado: 'Guía de estilo' };
+  return null;
+}
+
+// Igual que en Panel.astro: las palabras largas usan un tamaño menor para no partirse junto al avatar.
+function claseEncabezado(texto: string): string {
+  const larga = Math.max(...texto.split(/\s+/).map((p) => p.length));
+  return larga > 4 ? `franja__titulo--${[6, 8, 10].find((n) => larga <= n) ?? 13}` : '';
+}
+
+let restaurar: (() => void) | null = null;
+
+function guardarEstado(principal: HTMLElement): () => void {
+  const hijos = [...principal.childNodes];
+  const clases = document.body.className;
+  const franja = document.querySelector<HTMLElement>('header.franja');
+  const titulo = franja?.querySelector<HTMLElement>('.franja__titulo');
+  const tituloAntes = titulo ? { texto: titulo.textContent ?? '', clase: titulo.className } : null;
+  const actuales = [...document.querySelectorAll<HTMLAnchorElement>('a.pestana[aria-current="page"]')];
+  return () => {
+    principal.replaceChildren(...hijos);
+    principal.removeAttribute('aria-busy');
+    document.body.className = clases;
+    document.querySelector('[data-esq-franja]')?.remove();
+    if (franja) franja.hidden = false;
+    if (titulo && tituloAntes) { titulo.textContent = tituloAntes.texto; titulo.className = tituloAntes.clase; }
+    for (const p of document.querySelectorAll('a.pestana')) p.removeAttribute('aria-current');
+    for (const p of actuales) p.setAttribute('aria-current', 'page');
+  };
+}
+
+function mostrarEsqueleto(d: Destino, enlace: HTMLAnchorElement) {
+  const molde = document.querySelector<HTMLTemplateElement>(`template[data-esqueleto="${d.esqueleto}"]`);
+  const principal = document.getElementById('principal');
+  if (!molde || !principal) return;
+  restaurar ??= guardarEstado(principal);
+  const contenido = molde.content.cloneNode(true) as DocumentFragment;
+  // En el editor, el nombre y la descripción de la sección ya están en el enlace que se tocó.
+  const titulo = enlace.querySelector('.fila__titulo')?.textContent?.trim();
+  const bajada = enlace.querySelector('.fila__detalle')?.textContent?.trim();
+  const tituloEsq = contenido.querySelector<HTMLElement>('[data-esq-titulo]');
+  const bajadaEsq = contenido.querySelector<HTMLElement>('[data-esq-bajada]');
+  if (tituloEsq) titulo ? (tituloEsq.textContent = titulo) : tituloEsq.replaceWith(Object.assign(document.createElement('span'), { className: 'esq-barra esq-barra--titulo esq-w-60 esq-titulo-hoja' }));
+  if (bajadaEsq) bajada ? (bajadaEsq.textContent = bajada) : bajadaEsq.replaceWith(Object.assign(document.createElement('span'), { className: 'esq-barra esq-barra--lg esq-w-85 esq-bajada' }));
+
+  const aplicar = () => {
+    document.querySelector<HTMLElement>('[popover]:popover-open')?.hidePopover();
+    document.body.classList.toggle('app--app', d.modo === 'app');
+    document.body.classList.toggle('app--hoja', d.modo === 'hoja');
+    for (const p of document.querySelectorAll<HTMLAnchorElement>('a.pestana')) {
+      if (p.getAttribute('href') === d.pestana) p.setAttribute('aria-current', 'page');
+      else p.removeAttribute('aria-current');
+    }
+    let franja = document.querySelector<HTMLElement>('header.franja');
+    if (d.modo === 'app') {
+      if (!franja) {
+        const base = document.querySelector<HTMLTemplateElement>('template[data-esqueleto-franja]')?.content.firstElementChild;
+        if (base) {
+          franja = base.cloneNode(true) as HTMLElement;
+          franja.dataset.esqFranja = '';
+          principal.before(franja);
+        }
+      }
+      if (franja) {
+        franja.hidden = false;
+        const t = franja.querySelector<HTMLElement>('.franja__titulo');
+        if (t && d.encabezado) { t.textContent = d.encabezado; t.className = ['franja__titulo', claseEncabezado(d.encabezado)].filter(Boolean).join(' '); }
+      }
+    } else if (franja) franja.hidden = true;
+    principal.replaceChildren(contenido);
+    principal.setAttribute('aria-busy', 'true');
+    window.scrollTo(0, 0);
+  };
+  if (document.startViewTransition && !reducido()) document.startViewTransition(aplicar);
+  else aplicar();
+}
+
+document.addEventListener('click', (e) => {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const enlace = (e.target as Element).closest<HTMLAnchorElement>('a[href]');
+  if (!enlace || (enlace.target && enlace.target !== '_self') || enlace.hasAttribute('download')) return;
+  const url = new URL(enlace.href);
+  if (url.origin !== location.origin) return;
+  // Un ancla en la misma página solo se desplaza; con cambios sin guardar el navegador pregunta antes de salir.
+  if (url.pathname === location.pathname && url.search === location.search && url.hash) return;
+  if (sucio && !enviando) return;
+  const destino = destinoDe(url);
+  if (destino) mostrarEsqueleto(destino, enlace);
+});
+
+window.addEventListener('pageshow', (e) => {
+  if (e.persisted && restaurar) { restaurar(); restaurar = null; }
+});

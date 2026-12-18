@@ -7,6 +7,7 @@
 import Cabeza from '../componentes/Cabeza.astro';
 import Csrf from '../componentes/Csrf.astro';
 import Toast from '../componentes/Toast.astro';
+import Esqueletos from '../componentes/Esqueletos.astro';
 import Icono, { type NombreIcono } from '../componentes/Icono.astro';
 import { esOwner } from '../servidor/autorizacion';
 import { pendientesDePublicar } from '../servidor/contenido';
@@ -109,6 +110,7 @@ const rol = sesion?.usuario.rol === 'owner' ? 'Dueña del panel' : 'Editor';
       </main>
     </div>
     <Toast aviso={aviso} />
+    <Esqueletos />
     <script>
       import '../lib/cliente';
     </script>
