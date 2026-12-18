@@ -100,7 +100,7 @@ describe('segundo factor obligatorio', () => {
     const r = await pasoContrasena(c, owner.nombre, owner.contrasena);
     assert.equal(r.status, 303);
     assert.equal(r.headers.get('location'), '/login/verificar');
-    for (const ruta of ['/', '/cuenta', '/bitacora', '/styleguide']) {
+    for (const ruta of ['/', '/cuenta', '/configuracion', '/styleguide']) {
       const p = await c.pedir(ruta);
       assert.equal(p.status, 303, ruta);
       assert.equal(p.headers.get('location'), '/login', ruta);
@@ -213,15 +213,23 @@ describe('sesiones', () => {
 describe('roles', () => {
   test('un editor no entra a rutas de owner (403) y el owner sí', async () => {
     const ed = await entrar(editor);
-    for (const ruta of ['/bitacora', '/bitacora.csv', '/bitacora?pagina=2']) {
-      assert.equal((await ed.pedir(ruta)).status, 403, ruta);
-    }
-    assert.doesNotMatch(await ed.html('/'), /href="\/bitacora"/);
+    assert.equal((await ed.pedir('/configuracion')).status, 403);
+    assert.doesNotMatch(await ed.html('/'), /href="\/configuracion"/);
     const ow = await entrar(owner);
-    assert.equal((await ow.pedir('/bitacora')).status, 200);
-    const csv = await ow.pedir('/bitacora.csv');
-    assert.equal(csv.status, 200);
-    assert.match(csv.headers.get('content-type') ?? '', /text\/csv/);
+    const config = await ow.pedir('/configuracion');
+    assert.equal(config.status, 200);
+    // Con token muestra el dominio; sin él, explica qué falta en lugar de fallar.
+    assert.match(await config.text(), /Pagos a Cloudflare|Falta conectar Cloudflare/);
+  });
+
+  test('la bitácora ya no se muestra: sus direcciones llevan a Configuración', async () => {
+    const ow = await entrar(owner);
+    for (const ruta of ['/bitacora', '/bitacora.csv']) {
+      const r = await ow.pedir(ruta);
+      assert.equal(r.status, 301, ruta);
+      assert.equal(r.headers.get('location'), '/configuracion', ruta);
+    }
+    assert.doesNotMatch(await ow.html('/'), /href="\/bitacora/);
   });
 });
 

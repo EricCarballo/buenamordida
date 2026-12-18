@@ -102,7 +102,7 @@ try {
     await p.goto(`${URL_BASE}/contenido/menu`);
     const dock = await p.evaluate(async () => { await Promise.all(document.querySelector('[data-dock]')?.getAnimations().filter((x) => x.effect?.getComputedTiming().iterations !== Infinity).map((x) => x.finished) ?? []); const b = document.querySelector('[data-dock] .dock__boton--principal')?.getBoundingClientRect(); return b ? b.bottom <= innerHeight && b.top >= 0 : false; });
     if (!dock) problemas.push(`dock ${ancho}: Guardar no está a la vista`);
-    for (const [nombre, ruta] of [['cuenta', '/cuenta'], ['bitacora', '/bitacora'], ['styleguide', '/styleguide'], ['no-existe', '/no-existe'],
+    for (const [nombre, ruta] of [['cuenta', '/cuenta'], ['configuracion', '/configuracion'], ['styleguide', '/styleguide'], ['no-existe', '/no-existe'],
       ['contenido', '/contenido'], ['contenido-negocio', '/contenido/negocio'], ['contenido-portada', '/contenido/portada'],
       ['contenido-eventos', '/contenido/eventos'], ['contenido-privacidad', '/contenido/privacidad'], ['contenido-cookies', '/contenido/cookies'],
       ['publicar', '/publicar'], ['vista-previa', '/vista-previa'], ['vista-previa-cookies', '/vista-previa/politica-de-cookies']] as const) {
@@ -153,7 +153,7 @@ try {
     const p2 = await ctx2.newPage();
     p2.on('pageerror', (e) => problemas.push(`error JS editor ${ancho}: ${e.message}`));
     await entrarEnNavegador(p2, editor, ancho, false);
-    const r = await p2.goto(`${URL_BASE}/bitacora`);
+    const r = await p2.goto(`${URL_BASE}/configuracion`);
     if (r?.status() !== 403) problemas.push(`prohibido ${ancho}: estado ${r?.status()}`);
     await revisar(p2, 'prohibido', ancho);
     // Contraseña temporal: cualquier ruta lleva a elegir una nueva; al guardarla entra al inicio.
