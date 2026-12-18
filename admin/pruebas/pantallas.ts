@@ -76,6 +76,22 @@ try {
 
     await entrarEnNavegador(p, owner, ancho, true);
     await revisar(p, 'inicio', ancho);
+    // Navegación inmediata: al tocar una pestaña, en ese momento cambian la pestaña activa y el título y aparece el
+    // esqueleto del destino. La prueba cancela la salida para examinarlo (con una navegación pendiente no se puede).
+    await p.evaluate(() => addEventListener('beforeunload', ((window as any).__quedarse = (e: Event) => e.preventDefault())));
+    p.once('dialog', (d) => void d.dismiss());
+    await p.click('a.pestana[href="/contenido"]');
+    await p.waitForTimeout(450);
+    const esq = await p.evaluate(() => ({
+      hay: Boolean(document.querySelector('#principal[aria-busy="true"] .esq')),
+      titulo: document.querySelector('.franja__titulo')?.textContent,
+      activa: document.querySelector('a.pestana[aria-current="page"]')?.getAttribute('href'),
+      desborde: document.documentElement.scrollWidth - innerWidth,
+    }));
+    if (!esq.hay || esq.titulo !== 'Contenido' || esq.activa !== '/contenido' || esq.desborde > 0) problemas.push(`esqueleto ${ancho}: ${JSON.stringify(esq)}`);
+    await p.screenshot({ path: `${salida}/esqueleto-${ancho}.png` });
+    await p.evaluate(() => removeEventListener('beforeunload', (window as any).__quedarse));
+    await p.goto(`${URL_BASE}/`);
     // Perfil y salir viven juntos en el menú de la cuenta.
     await p.click('button.avatar');
     await p.waitForSelector('#menu-cuenta:popover-open');
