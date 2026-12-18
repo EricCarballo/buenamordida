@@ -21,6 +21,8 @@ const esquema = z.object({
   R2_ACCESS_KEY_ID: z.string().min(16).optional(),
   R2_SECRET_ACCESS_KEY: z.string().min(32).optional(),
   R2_PUBLIC_URL: z.string().regex(/^https:\/\/[a-z0-9.-]+$/, 'R2_PUBLIC_URL debe ser https://dominio, sin "/" al final').optional(),
+  // Token de Cloudflare de SOLO LECTURA para la página de Configuración (dominio, plan y pagos).
+  CLOUDFLARE_LECTURA_TOKEN: z.string().min(20, 'CLOUDFLARE_LECTURA_TOKEN no parece un token de Cloudflare').optional(),
   VERCEL_DEPLOY_HOOK_URL: z.string().regex(/^https:\/\/api\.vercel\.com\/v1\/integrations\/deploy\/[A-Za-z0-9_\/-]+$/, 'VERCEL_DEPLOY_HOOK_URL debe ser un Deploy Hook de Vercel (https://api.vercel.com/v1/integrations/deploy/…)').optional(),
 });
 
@@ -40,6 +42,8 @@ export interface Entorno {
   maximaMs: number;
   /** Sin hook (local), publicar guarda la publicación pero no recompila la landing. */
   deployHook: string | null;
+  /** Token de solo lectura de Cloudflare. Sin él, Configuración explica cómo conectarlo. */
+  cloudflareLectura: string | null;
   /** Bucket de R2 para las fotos subidas. Sin él (local), se guardan en admin/.medios. */
   r2: { cuenta: string; bucket: string; llave: string; secreto: string; urlPublica: string } | null;
 }
@@ -92,6 +96,7 @@ export function entorno(): Entorno {
     inactividadMs: inactividadMin * 60_000,
     maximaMs: maximaHoras * 3_600_000,
     deployHook: v.VERCEL_DEPLOY_HOOK_URL ?? null,
+    cloudflareLectura: v.CLOUDFLARE_LECTURA_TOKEN ?? null,
     r2: v.R2_ACCOUNT_ID && v.R2_BUCKET && v.R2_ACCESS_KEY_ID && v.R2_SECRET_ACCESS_KEY && v.R2_PUBLIC_URL
       ? { cuenta: v.R2_ACCOUNT_ID, bucket: v.R2_BUCKET, llave: v.R2_ACCESS_KEY_ID, secreto: v.R2_SECRET_ACCESS_KEY, urlPublica: v.R2_PUBLIC_URL }
       : null,

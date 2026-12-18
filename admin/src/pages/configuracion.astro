@@ -1,0 +1,173 @@
+---
+// Configuración (solo owner): lo que cuesta mantener la página en línea y cuándo toca pagar.
+// Los datos salen de Cloudflare en vivo (servidor/cloudflare.ts), con un token de solo lectura.
+import Panel from '../layouts/Panel.astro';
+import Alerta from '../componentes/Alerta.astro';
+import Estado from '../componentes/Estado.astro';
+import Icono from '../componentes/Icono.astro';
+import { exigir } from '../servidor/autorizacion';
+import { DOMINIO, datosCloudflare, diasHasta, ultimoPagoDelDominio, type Monto, type Parte } from '../servidor/cloudflare';
+import { fechaHora } from '../lib/formato';
+
+const s = await exigir(Astro, 'owner');
+if (s instanceof Response) return s;
+
+const datos = await datosCloudflare();
+const dominio = datos?.dominio ?? null;
+const ultimoPago = ultimoPagoDelDominio(datos?.cargos ?? null);
+const costo = dominio?.renovacion ?? ultimoPago?.monto ?? null;
+const dias = dominio?.vence ? diasHasta(dominio.vence) : null;
+const autoRenueva = dominio?.renovacionAutomatica ?? null;
+const urgente = dias !== null && dias <= 30;
+const porPagar = (datos?.cargos ?? []).filter((c) => c.pendiente > 0);
+
+const dia = new Intl.DateTimeFormat('es-MX', { dateStyle: 'long', timeZone: 'America/Hermosillo' });
+const diaCorto = new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium', timeZone: 'America/Hermosillo' });
+const dinero = (m: Monto) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: m.moneda, currencyDisplay: 'code' }).format(m.cantidad);
+const faltanDias = (n: number) => (n < 0 ? `Venció hace ${-n} ${-n === 1 ? 'día' : 'días'}` : n === 0 ? 'Es hoy' : n === 1 ? 'Falta 1 día' : `Faltan ${n} días`);
+const PERMISO: Record<Parte, string> = {
+  zona: 'la zona del dominio (permiso "Zone · Zone · Read")',
+  dominio: 'el registro del dominio (permiso de Registrar / Domains, de lectura)',
+  pagos: 'los pagos (permiso "Billing · Read")',
+};
+---
+<Panel titulo="Configuración">
+  <div class="cabeza">
+    <p class="saludo">Lo que cuesta tener la página en línea. <span class="apagado">Y cuándo toca pagar.</span></p>
+  </div>
+
+  {!datos ? (
+    <Estado titulo="Falta conectar Cloudflare">
+      <p class="apagado">El panel necesita un token de Cloudflare de solo lectura (<code>CLOUDFLARE_LECTURA_TOKEN</code>) para mostrar el dominio, cuándo se renueva y los pagos.</p>
+    </Estado>
+  ) : (
+    <>
+      {datos.faltan.length > 0 && (
+        <Alerta tipo="info">
+          No se pudo leer {datos.faltan.map((p) => PERMISO[p]).join(', ')}. Revisa que el token de Cloudflare del panel tenga ese permiso; si lo tiene, Cloudflare no respondió y se vuelve a intentar en un minuto.
+        </Alerta>
+      )}
+
+      <section class="seccion" aria-labelledby="dominio">
+        <h2 id="dominio" class="titulo titulo--sm">Dominio</h2>
+        <div class:list={['dominio', urgente && 'dominio--urgente']}>
+          <p class="dominio__nombre">{DOMINIO}</p>
+          {dominio?.vence ? (
+            <>
+              <p class="dominio__fecha">{autoRenueva === false ? 'Vence el' : 'Se renueva el'} <strong>{dia.format(dominio.vence)}</strong></p>
+              <p class="dominio__faltan">{faltanDias(dias!)} · {autoRenueva === false ? 'hay que pagarlo a mano' : 'se cobra solo a la tarjeta de la cuenta'}</p>
+            </>
+          ) : (
+            <p class="dominio__fecha">No se pudo leer la fecha de renovación.</p>
+          )}
+        </div>
+        {porPagar.length > 0 && (
+          <Alerta tipo="error" enfocar={false}>
+            Hay {porPagar.length === 1 ? 'una factura' : `${porPagar.length} facturas`} de Cloudflare por pagar ({porPagar.map((c) => dinero({ cantidad: c.pendiente, moneda: c.monto.moneda })).join(', ')}). Págala en Cloudflare para no perder el dominio.
+          </Alerta>
+        )}
+        {dominio && autoRenueva === false && (
+          <Alerta tipo={urgente ? 'error' : 'info'} enfocar={false}>
+            La renovación automática está apagada: si no se renueva antes del {dominio.vence ? dia.format(dominio.vence) : 'vencimiento'}, la página deja de verse. Actívala en Cloudflare (Registros de dominio → {DOMINIO} → Configuración).
+          </Alerta>
+        )}
+        {dominio && (
+          <ul class="filas config__filas" role="list">
+            <li>
+              <div class="fila fila--neutra">
+                <span class="fila__cuerpo">
+                  <span class="fila__titulo">Costo</span>
+                  <span class="fila__detalle">{dominio.renovacion ? 'Lo que cobra Cloudflare por renovar un año.' : ultimoPago ? `Lo que se pagó al comprarlo, el ${diaCorto.format(ultimoPago.fecha)}.` : 'Cloudflare no informó el costo.'}</span>
+                </span>
+                <span class="fila__lado">{costo ? dinero(costo) : '—'}</span>
+              </div>
+            </li>
+            <li>
+              <div class="fila fila--neutra">
+                <span class="fila__cuerpo">
+                  <span class="fila__titulo">Renovación automática</span>
+                  <span class="fila__detalle">{autoRenueva ? 'Cloudflare cobra a la tarjeta de la cuenta antes de que venza.' : autoRenueva === false ? 'Hay que renovarlo a mano.' : 'Cloudflare no lo informó.'}</span>
+                </span>
+                <span class="fila__lado"><span class:list={['insignia', autoRenueva ? 'insignia--exito' : autoRenueva === false && 'insignia--error']}>{autoRenueva ? 'Activa' : autoRenueva === false ? 'Apagada' : '—'}</span></span>
+              </div>
+            </li>
+            <li>
+              <div class="fila fila--neutra">
+                <span class="fila__cuerpo">
+                  <span class="fila__titulo">Comprado</span>
+                  <span class="fila__detalle">Registrado en Cloudflare.</span>
+                </span>
+                <span class="fila__lado">{dominio.compra ? diaCorto.format(dominio.compra) : '—'}</span>
+              </div>
+            </li>
+            {dominio.privado !== null && (
+              <li>
+                <div class="fila fila--neutra">
+                  <span class="fila__cuerpo">
+                    <span class="fila__titulo">Datos privados</span>
+                    <span class="fila__detalle">Tu nombre, teléfono y dirección no se muestran en el registro público del dominio.</span>
+                  </span>
+                  <span class="fila__lado"><span class:list={['insignia', dominio.privado ? 'insignia--exito' : 'insignia--error']}>{dominio.privado ? 'Ocultos' : 'Visibles'}</span></span>
+                </div>
+              </li>
+            )}
+            {dominio.bloqueado !== null && (
+              <li>
+                <div class="fila fila--neutra">
+                  <span class="fila__cuerpo">
+                    <span class="fila__titulo">Candado de transferencia</span>
+                    <span class="fila__detalle">Impide que alguien se lleve el dominio a otra empresa.</span>
+                  </span>
+                  <span class="fila__lado"><span class:list={['insignia', dominio.bloqueado ? 'insignia--exito' : 'insignia--error']}>{dominio.bloqueado ? 'Puesto' : 'Quitado'}</span></span>
+                </div>
+              </li>
+            )}
+          </ul>
+        )}
+      </section>
+
+      <section class="seccion" aria-labelledby="pagos">
+        <h2 id="pagos" class="titulo titulo--sm">Pagos a Cloudflare</h2>
+        {datos.cargos === null ? (
+          <p class="apagado">No se pudieron leer los pagos.</p>
+        ) : datos.cargos.length === 0 ? (
+          <p class="apagado">Todavía no hay pagos registrados.</p>
+        ) : (
+          <ul class="filas" role="list">
+            {datos.cargos.slice(0, 12).map((c) => (
+              <li>
+                <div class="fila fila--neutra">
+                  <span class="fila__cuerpo">
+                    <span class="fila__titulo">{c.concepto}</span>
+                    <span class="fila__detalle">{diaCorto.format(c.fecha)} · {c.pendiente > 0 ? 'Por pagar' : 'Pagada'}</span>
+                  </span>
+                  <span class="fila__lado config__monto">{dinero(c.monto)}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section class="seccion" aria-labelledby="servicios">
+        <h2 id="servicios" class="titulo titulo--sm">Plan de Cloudflare</h2>
+        <ul class="filas" role="list">
+          <li>
+            <div class="fila fila--neutra">
+              <span class="fila__cuerpo">
+                <span class="fila__titulo">{datos.plan?.nombre ?? 'Sin datos'}</span>
+                <span class="fila__detalle">DNS, certificado y protección del panel (Access).</span>
+              </span>
+              <span class="fila__lado">{datos.plan?.precio ? (datos.plan.precio.cantidad === 0 ? 'Gratis' : `${dinero(datos.plan.precio)} al mes`) : '—'}</span>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <div class="acciones config__acciones">
+        <a class="boton boton--suave" href="https://dash.cloudflare.com/" target="_blank" rel="noopener noreferrer"><Icono nombre="ojo" />Abrir Cloudflare<span class="sr-only"> (se abre en una pestaña nueva)</span></a>
+      </div>
+      <p class="texto-sm apagado config__pie">Datos de Cloudflare, consultados el {fechaHora(datos.consultado)}</p>
+    </>
+  )}
+</Panel>

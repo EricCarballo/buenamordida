@@ -8,7 +8,7 @@ import { registrar } from './bitacora';
 
 type Ctx = Pick<APIContext, 'locals' | 'url' | 'redirect' | 'rewrite' | 'request'>;
 
-export const RUTAS_OWNER = ['/bitacora', '/publicar'];
+export const RUTAS_OWNER = ['/configuracion', '/publicar'];
 
 export function soloOwner(ruta: string): boolean {
   return RUTAS_OWNER.some((r) => ruta === r || ruta.startsWith(`${r}/`) || ruta.startsWith(`${r}.`));

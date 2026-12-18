@@ -82,18 +82,23 @@ const filas = (n: number) => Array.from({ length: n }, (_, i) => i);
   </div>
 </template>
 
-<template data-esqueleto="bitacora">
+<template data-esqueleto="configuracion">
   <div class="esq" aria-hidden="true">
-    <p class="esq-texto">Todo lo que pasa en el panel. <span class="apagado">Nadie puede editarla ni borrarla.</span></p>
-    <div class="tarjeta esq-tarjeta esq-filtros">
-      {filas(4).map(() => <div class="esq-campo"><span class="esq-barra esq-w-35"></span><span class="esq-control"></span></div>)}
-      <div class="esq-acciones"><span class="esq-boton"></span><span class="esq-boton esq-boton--suave"></span></div>
-    </div>
-    <span class="esq-barra esq-barra--chica esq-w-35"></span>
-    <div class="esq-tabla">
-      {filas(8).map(() => (
-        <div class="esq-tabla__fila"><span class="esq-barra esq-barra--chica"></span><span class="esq-barra esq-barra--chica"></span><span class="esq-barra esq-barra--chica"></span><span class="esq-barra esq-barra--chica esq-solo-ancho"></span></div>
+    <p class="esq-texto">Lo que cuesta tener la página en línea. <span class="apagado">Y cuándo toca pagar.</span></p>
+    <p class="titulo titulo--sm esq-titulo">Dominio</p>
+    <div class="dominio esq-dominio"><span class="esq-barra esq-barra--titulo esq-w-70"></span><span class="esq-barra esq-barra--lg esq-w-60"></span><span class="esq-barra esq-w-40"></span></div>
+    <div class="esq-filas config__filas">
+      {filas(3).map(() => (
+        <div class="fila fila--neutra esq-fila"><span class="fila__cuerpo"><span class="esq-barra esq-w-45"></span><span class="esq-barra esq-barra--chica esq-w-85"></span></span><span class="esq-barra esq-barra--chica esq-lado"></span></div>
       ))}
+    </div>
+    <div class="esq-seccion esq-seccion--separada">
+      <p class="titulo titulo--sm esq-titulo">Pagos a Cloudflare</p>
+      <div class="esq-filas">
+        {filas(2).map(() => (
+          <div class="fila fila--neutra esq-fila"><span class="fila__cuerpo"><span class="esq-barra esq-w-55"></span><span class="esq-barra esq-barra--chica esq-w-35"></span></span><span class="esq-barra esq-barra--chica esq-lado"></span></div>
+        ))}
+      </div>
     </div>
   </div>
 </template>

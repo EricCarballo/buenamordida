@@ -341,7 +341,7 @@ function destinoDe(url: URL): Destino | null {
   if (r === '/contenido') return { esqueleto: 'contenido', modo: 'app', pestana: '/contenido', encabezado: 'Contenido' };
   if (/^\/contenido\/[\w-]+$/.test(r)) return { esqueleto: 'editor', modo: 'hoja', pestana: '/contenido' };
   if (r === '/publicar') return { esqueleto: 'publicar', modo: 'hoja', pestana: '/publicar' };
-  if (r === '/bitacora') return { esqueleto: 'bitacora', modo: 'app', pestana: '/bitacora', encabezado: 'Bitácora' };
+  if (r === '/configuracion') return { esqueleto: 'configuracion', modo: 'app', pestana: '/configuracion', encabezado: 'Configuración' };
   if (r === '/cuenta') return { esqueleto: 'cuenta', modo: 'app', pestana: '/cuenta', encabezado: 'Mi cuenta' };
   if (r === '/cuenta/2fa') return { esqueleto: 'generico', modo: 'app', pestana: '/cuenta', encabezado: 'Tu teléfono' };
   if (r === '/styleguide') return { esqueleto: 'generico', modo: 'app', pestana: '/cuenta', encabezado: 'Guía de estilo' };

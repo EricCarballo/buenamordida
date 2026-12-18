@@ -23,7 +23,7 @@ const ipNueva = Astro.url.searchParams.get('ipnueva') === '1';
     <li><a class="chip" href="/contenido"><Icono nombre="contenido" />Contenido</a></li>
     <li><a class="chip" href="/vista-previa" target="_blank" rel="noopener"><Icono nombre="ojo" />Vista previa<span class="sr-only"> (se abre en una pestaña nueva)</span></a></li>
     {esOwner(s) && <li><a class="chip" href="/publicar"><Icono nombre="publicar" />Publicar</a></li>}
-    {esOwner(s) && <li><a class="chip" href="/bitacora"><Icono nombre="bitacora" />Bitácora</a></li>}
+    {esOwner(s) && <li><a class="chip" href="/configuracion"><Icono nombre="ajustes" />Configuración</a></li>}
     <li><a class="chip" href="/cuenta"><Icono nombre="cuenta" />Mi cuenta</a></li>
   </ul>
 

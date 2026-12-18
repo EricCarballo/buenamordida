@@ -28,11 +28,12 @@ const palabraMasLarga = Math.max(...encabezado.split(/\s+/).map((p) => p.length)
 const sesion = Astro.locals.sesion;
 const ruta = Astro.url.pathname;
 const owner = esOwner(sesion);
-const pestanas: { href: string; texto: string; icono: NombreIcono; visible: boolean }[] = [
+// `corto`: el texto que cabe en la barra del celular (debe ser parte del largo, que es el que leen los lectores de pantalla).
+const pestanas: { href: string; texto: string; corto?: string; icono: NombreIcono; visible: boolean }[] = [
   { href: '/', texto: 'Inicio', icono: 'inicio', visible: true },
   { href: '/contenido', texto: 'Contenido', icono: 'contenido', visible: true },
   { href: '/publicar', texto: 'Publicar', icono: 'publicar', visible: owner },
-  { href: '/bitacora', texto: 'Bitácora', icono: 'bitacora', visible: owner },
+  { href: '/configuracion', texto: 'Configuración', corto: 'Config', icono: 'ajustes', visible: owner },
   { href: '/cuenta', texto: 'Cuenta', icono: 'cuenta', visible: true },
 ];
 const visibles = pestanas.filter((p) => p.visible);
@@ -60,7 +61,7 @@ const rol = sesion?.usuario.rol === 'owner' ? 'Dueña del panel' : 'Editor';
           <li>
             <a class="pestana" href={p.href} aria-current={actual(p.href) ? 'page' : undefined}>
               <span class="pestana__icono"><Icono nombre={p.icono} /></span>
-              <span class="pestana__texto">{p.texto}</span>
+              <span class="pestana__texto">{p.corto ? <><span class="pestana__largo">{p.texto}</span><span class="pestana__corto" aria-hidden="true">{p.corto}</span></> : p.texto}</span>
             </a>
           </li>
         ))}

@@ -755,3 +755,26 @@ button.avatar { padding: 0; border: 0; cursor: pointer; }
 .esq-texto { margin-bottom: var(--bm-esp-6); font: 700 var(--bm-texto-lg)/1.35 var(--bm-fuente-texto); }
 .esq-resumen .esq-pildora { flex: 1 1 10rem; width: auto; }
 @media (min-width: 48rem) { .esq-datos { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* ---------- Configuración: dominio, pagos y plan ---------- */
+.dominio { padding: var(--bm-esp-5) var(--bm-esp-5) var(--bm-esp-6); border-radius: 1.75rem; background: var(--bm-amarillo); color: var(--bm-sobre-amarillo); }
+.dominio__nombre { font: var(--bm-display-peso) clamp(2rem, 9vw, 3.5rem)/0.95 var(--bm-fuente-display); font-stretch: var(--bm-display-ancho); letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.dominio__fecha { margin-top: var(--bm-esp-4); font: 600 var(--bm-texto-lg)/1.35 var(--bm-fuente-texto); }
+.dominio__fecha strong { font-weight: 800; }
+.dominio__faltan { margin-top: var(--bm-esp-1); font: 700 var(--bm-texto-base)/1.35 var(--bm-fuente-texto); }
+.dominio--urgente { background: var(--bm-error-fondo); color: var(--bm-error); }
+@media (min-width: 48rem) { .dominio { padding: var(--bm-esp-6) var(--bm-esp-6) var(--bm-esp-7); } }
+.config__filas { margin-top: var(--bm-esp-3); }
+.config__monto { color: var(--bm-tinta); font-weight: 800; }
+.config__acciones { margin-top: var(--bm-esp-7); }
+.config__pie { margin-top: var(--bm-esp-3); }
+.seccion + .alerta, .alerta + .seccion, .seccion > .dominio + .alerta { margin-top: var(--bm-esp-4); }
+.esq-dominio { --esq-fondo: rgb(25 25 26 / 0.1); }
+.esq-dominio .esq-barra { --esq-fondo: rgb(25 25 26 / 0.12); }
+.esq-seccion--separada { margin-top: var(--bm-esp-7); }
+/* Pestañas con un texto largo: en el celular se ve el corto; el largo queda para los lectores de pantalla. */
+.pestana__corto { display: none; }
+@media (max-width: 30rem) {
+  .pestana__largo { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .pestana__corto { display: inline; }
+}

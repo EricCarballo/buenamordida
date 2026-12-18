@@ -1,5 +1,6 @@
 // Bitácora inmutable de acciones. Nunca guarda contraseñas, códigos, tokens ni cookies.
-import { and, desc, eq, gte, ilike, lt, sql, type SQL } from 'drizzle-orm';
+// Ya no se muestra en el panel; se sigue guardando para revisar en la base si algún día hace falta.
+import { and, desc, eq } from 'drizzle-orm';
 import { bd } from './bd';
 import { bitacora } from './esquema';
 
@@ -19,7 +20,6 @@ export const ACCIONES = {
   acceso_denegado: 'Acceso denegado (rol)',
   csrf_rechazado: 'Petición rechazada (CSRF)',
   access_rechazado: 'Rechazado por Cloudflare Access',
-  bitacora_exportada: 'Bitácora exportada',
   usuario_creado: 'Usuario creado (CLI)',
   usuario_restablecido: 'Usuario restablecido (CLI)',
   usuario_desactivado: 'Usuario desactivado (CLI)',
@@ -56,42 +56,6 @@ export async function registrar(e: Entrada): Promise<void> {
     // La acción principal no debe fallar por la bitácora, pero se deja rastro en el servidor.
     console.error('[bitacora] no se pudo registrar', e.accion, (err as Error).message);
   }
-}
-
-export interface Filtros {
-  accion?: string;
-  nombre?: string;
-  desde?: Date;
-  hasta?: Date;
-}
-
-function condiciones(f: Filtros): SQL | undefined {
-  const c: SQL[] = [];
-  if (f.accion && f.accion in ACCIONES) c.push(eq(bitacora.accion, f.accion));
-  if (f.nombre) c.push(ilike(bitacora.nombre, `%${f.nombre.replace(/[%_\\]/g, '\\$&')}%`));
-  if (f.desde) c.push(gte(bitacora.fecha, f.desde));
-  if (f.hasta) c.push(lt(bitacora.fecha, f.hasta));
-  return c.length ? and(...c) : undefined;
-}
-
-export async function consultar(f: Filtros, pagina: number, porPagina = 50) {
-  const donde = condiciones(f);
-  const [filas, [{ total } = { total: 0 }]] = await Promise.all([
-    bd().select().from(bitacora).where(donde).orderBy(desc(bitacora.id)).limit(porPagina).offset((pagina - 1) * porPagina),
-    bd().select({ total: sql<number>`count(*)::int` }).from(bitacora).where(donde),
-  ]);
-  return { filas, total };
-}
-
-export async function todasParaCsv(f: Filtros) {
-  return bd().select().from(bitacora).where(condiciones(f)).orderBy(desc(bitacora.id)).limit(50_000);
-}
-
-/** Celda CSV segura: comillas escapadas y sin fórmulas (=, +, -, @) que Excel pueda ejecutar. */
-export function celdaCsv(v: unknown): string {
-  let s = v == null ? '' : typeof v === 'string' ? v : v instanceof Date ? v.toISOString() : JSON.stringify(v);
-  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
-  return `"${s.replace(/"/g, '""')}"`;
 }
 
 /** Los últimos inicios de sesión de una cuenta (el primero es el actual). */

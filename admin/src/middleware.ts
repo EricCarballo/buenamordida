@@ -76,6 +76,10 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
     const nueva = (ruta.slice('/admin'.length) || '/') + ctx.url.search;
     return cabecerasDeSeguridad(new Response(null, { status: METODOS_SEGUROS.has(ctx.request.method) ? 301 : 308, headers: { Location: nueva } }));
   }
+  // La bitácora ya no se muestra (se sigue guardando): su lugar en el menú lo ocupa Configuración.
+  if (ruta === '/bitacora' || ruta === '/bitacora.csv') {
+    return cabecerasDeSeguridad(new Response(null, { status: 301, headers: { Location: '/configuracion' } }));
+  }
 
   // 2) Sesión.
   const token = ctx.cookies.get(COOKIE_SESION)?.value;
