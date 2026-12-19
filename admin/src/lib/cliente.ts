@@ -331,9 +331,11 @@ if (filtros.length) {
 
 // 11) Navegación inmediata: al tocar un enlace del panel la pantalla cambia en ese momento (pestaña
 // activa, título de la franja y un esqueleto con la forma de la página de destino) mientras el
-// servidor responde. Es solo apariencia: la navegación es la normal del navegador, así que sin JS,
-// con Ctrl/Cmd+clic o en una pestaña nueva todo sigue igual. Si se vuelve con "Atrás" y el navegador
-// trae la página de su caché, se restaura tal como estaba.
+// servidor responde. La navegación sigue siendo una carga normal de la página, pero empieza DESPUÉS
+// de pintar el esqueleto: Safari y otros navegadores congelan la pantalla en cuanto arranca una
+// navegación, así que si el esqueleto se pusiera después, nunca se vería. Sin JS, con Ctrl/Cmd+clic
+// o en una pestaña nueva todo sigue igual. Si se vuelve con "Atrás" y el navegador trae la página de
+// su caché, se restaura tal como estaba.
 interface Destino { esqueleto: string; modo: 'app' | 'hoja'; pestana: string; encabezado?: string }
 function destinoDe(url: URL): Destino | null {
   const r = url.pathname.replace(/\/+$/, '') || '/';
@@ -366,6 +368,7 @@ function guardarEstado(principal: HTMLElement): () => void {
   return () => {
     principal.replaceChildren(...hijos);
     principal.removeAttribute('aria-busy');
+    delete document.documentElement.dataset.navegando;
     document.body.className = clases;
     document.querySelector('[data-esq-franja]')?.remove();
     if (franja) franja.hidden = false;
@@ -375,10 +378,10 @@ function guardarEstado(principal: HTMLElement): () => void {
   };
 }
 
-function mostrarEsqueleto(d: Destino, enlace: HTMLAnchorElement) {
+function mostrarEsqueleto(d: Destino, enlace: HTMLAnchorElement): boolean {
   const molde = document.querySelector<HTMLTemplateElement>(`template[data-esqueleto="${d.esqueleto}"]`);
   const principal = document.getElementById('principal');
-  if (!molde || !principal) return;
+  if (!molde || !principal) return false;
   restaurar ??= guardarEstado(principal);
   const contenido = molde.content.cloneNode(true) as DocumentFragment;
   // En el editor, el nombre y la descripción de la sección ya están en el enlace que se tocó.
@@ -390,6 +393,8 @@ function mostrarEsqueleto(d: Destino, enlace: HTMLAnchorElement) {
   if (bajadaEsq) bajada ? (bajadaEsq.textContent = bajada) : bajadaEsq.replaceWith(Object.assign(document.createElement('span'), { className: 'esq-barra esq-barra--lg esq-w-85 esq-bajada' }));
 
   const aplicar = () => {
+    // Sin transiciones: el navegador puede congelar la pantalla al navegar y dejarlas a medias.
+    document.documentElement.dataset.navegando = '';
     document.querySelector<HTMLElement>('[popover]:popover-open')?.hidePopover();
     document.body.classList.toggle('app--app', d.modo === 'app');
     document.body.classList.toggle('app--hoja', d.modo === 'hoja');
@@ -417,8 +422,22 @@ function mostrarEsqueleto(d: Destino, enlace: HTMLAnchorElement) {
     principal.setAttribute('aria-busy', 'true');
     window.scrollTo(0, 0);
   };
-  if (document.startViewTransition && !reducido()) document.startViewTransition(aplicar);
-  else aplicar();
+  // En el momento, sin transición animada: su animación corre en el siguiente cuadro, y un navegador que
+  // congela la pantalla al navegar la dejaría a medias.
+  aplicar();
+  return true;
+}
+
+/** Navega en cuanto el esqueleto ya está en pantalla (dos cuadros), o a los 80 ms si el navegador no pinta. */
+function irDespuesDePintar(href: string) {
+  let ido = false;
+  const ir = () => {
+    if (ido) return;
+    ido = true;
+    location.assign(href);
+  };
+  requestAnimationFrame(() => requestAnimationFrame(ir));
+  window.setTimeout(ir, 80);
 }
 
 document.addEventListener('click', (e) => {
@@ -431,7 +450,9 @@ document.addEventListener('click', (e) => {
   if (url.pathname === location.pathname && url.search === location.search && url.hash) return;
   if (sucio && !enviando) return;
   const destino = destinoDe(url);
-  if (destino) mostrarEsqueleto(destino, enlace);
+  if (!destino || !mostrarEsqueleto(destino, enlace)) return;
+  e.preventDefault();
+  irDespuesDePintar(url.href);
 });
 
 window.addEventListener('pageshow', (e) => {

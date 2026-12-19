@@ -778,3 +778,5 @@ button.avatar { padding: 0; border: 0; cursor: pointer; }
   .pestana__largo { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .pestana__corto { display: inline; }
 }
+/* Mientras se muestra el esqueleto, todo cambia de golpe (ver "Navegación inmediata" en cliente.ts). */
+[data-navegando] *, [data-navegando] *::before, [data-navegando] *::after { transition: none !important; }
